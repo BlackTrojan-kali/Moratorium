@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from '../../i18n/I18nContext';
 
 export interface TableColumn<T> {
   id: string;
@@ -16,29 +17,33 @@ interface DataTableProps<T extends { id: string }> {
 }
 
 export function DataTable<T extends { id: string }>({
-  title = 'Recent records',
+  title,
   rows,
   columns = [],
   loading = false,
   error = null,
-  emptyMessage = 'No records found.',
+  emptyMessage,
 }: DataTableProps<T>) {
+  const { tr } = useTranslation();
+  const resolvedTitle = title ?? tr('Enregistrements récents', 'Recent records');
+  const resolvedEmpty = emptyMessage ?? tr('Aucun enregistrement trouvé.', 'No records found.');
+
   let message: string | null = null;
 
   if (loading) {
-    message = 'Loading…';
+    message = tr('Chargement…', 'Loading…');
   } else if (error) {
-    message = 'Unable to load records.';
+    message = tr('Impossible de charger les enregistrements.', 'Unable to load records.');
   } else if (rows === undefined) {
-    message = 'Data unavailable.';
+    message = tr('Données indisponibles.', 'Data unavailable.');
   } else if (rows.length === 0) {
-    message = emptyMessage;
+    message = resolvedEmpty;
   }
 
   return (
     <section className="panel table-panel" aria-busy={loading}>
       <div className="panel-header">
-        <h2>{title}</h2>
+        <h2>{resolvedTitle}</h2>
       </div>
 
       {message ? (
@@ -47,7 +52,7 @@ export function DataTable<T extends { id: string }>({
         </div>
       ) : (
         <div className="table-scroll">
-          <table aria-label={title}>
+          <table aria-label={resolvedTitle}>
             <thead>
               <tr>
                 {columns.map((column) => (

@@ -12,7 +12,7 @@ interface ResetRequestResponse {
 }
 
 export function ForgotPasswordPage() {
-  const { t } = useTranslation();
+  const { t, tr } = useTranslation();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -40,7 +40,7 @@ export function ForgotPasswordPage() {
       setError(
         caught instanceof Error
           ? caught.message
-          : 'Unable to start the recovery procedure.',
+          : tr('Impossible de lancer la procédure de récupération.', 'Unable to start the recovery procedure.'),
       );
     } finally {
       setBusy(false);

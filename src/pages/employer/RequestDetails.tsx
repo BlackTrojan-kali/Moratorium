@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatusChip } from '../../components/ui/StatusChip';
+import { useTranslation } from '../../i18n/I18nContext';
 import type { RequestListItem } from '../../types/domain';
 
 interface RequestDetailsProps {
@@ -10,25 +11,12 @@ interface RequestDetailsProps {
   error?: string | null;
 }
 
-function formatDate(value: string | null): string {
-  if (!value) return '—';
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return 'Unavailable';
-
-  return new Intl.DateTimeFormat('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(date);
-}
-
 export function RequestDetails({
   request,
   loading = false,
   error = null,
 }: RequestDetailsProps) {
+  const { tr, formatDate } = useTranslation();
   const { requestId } = useParams<{ requestId: string }>();
 
   // Never display a previously loaded request for a different URL.
@@ -36,31 +24,34 @@ export function RequestDetails({
     request && request.id === requestId ? request : undefined;
 
   const message = loading
-    ? 'Loading request…'
+    ? tr('Chargement de la demande…', 'Loading request…')
     : error
-      ? 'Unable to load this request.'
+      ? tr('Impossible de charger cette demande.', 'Unable to load this request.')
       : request === null
-        ? 'This request could not be found.'
+        ? tr('Cette demande est introuvable.', 'This request could not be found.')
         : !matchingRequest
-          ? 'Request information unavailable.'
+          ? tr('Informations de la demande indisponibles.', 'Request information unavailable.')
           : null;
 
   return (
     <div className="dashboard-view">
       <PageHeader
-        eyebrow="Employer portal"
-        title="Request details"
-        description="Review the information and status of your request."
+        eyebrow={tr('Portail employeur', 'Employer portal')}
+        title={tr('Détails de la demande', 'Request details')}
+        description={tr(
+          'Consultez les informations et le statut de votre demande.',
+          'Review the information and status of your request.',
+        )}
         action={
           <Link className="secondary-button" to="/requests">
-            ← Back to my requests
+            {tr('← Retour à mes demandes', '← Back to my requests')}
           </Link>
         }
       />
 
       <section className="panel" aria-busy={loading}>
         <div className="panel-header">
-          <h2>Request overview</h2>
+          <h2>{tr('Aperçu de la demande', 'Request overview')}</h2>
         </div>
 
         {message ? (
@@ -70,19 +61,19 @@ export function RequestDetails({
         ) : matchingRequest ? (
           <dl className="profile-details">
             <div>
-              <dt>Reference</dt>
+              <dt>{tr('Référence', 'Reference')}</dt>
               <dd>{matchingRequest.reference}</dd>
             </div>
 
             <div>
-              <dt>Status</dt>
+              <dt>{tr('Statut', 'Status')}</dt>
               <dd>
                 <StatusChip status={matchingRequest.status} />
               </dd>
             </div>
 
             <div>
-              <dt>Submitted on</dt>
+              <dt>{tr('Soumise le', 'Submitted on')}</dt>
               <dd>{formatDate(matchingRequest.submittedAt)}</dd>
             </div>
           </dl>

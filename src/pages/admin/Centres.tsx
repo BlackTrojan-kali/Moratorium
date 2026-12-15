@@ -7,6 +7,7 @@ import {
 import { Building2, Plus, Search } from 'lucide-react';
 
 import { api } from '../../app/api';
+import { useTranslation } from '../../i18n/I18nContext';
 
 import '../../styles/centres.css';
 
@@ -63,9 +64,12 @@ type Selection =
   | { kind: 'details'; id: string };
 
 function errorMessage(error: unknown) {
+  const isEn = typeof document !== 'undefined' && document.documentElement.lang === 'en';
   return error instanceof Error
     ? error.message
-    : 'Unable to complete this action.';
+    : isEn
+      ? 'Unable to complete this action.'
+      : 'Impossible d\'effectuer cette action.';
 }
 
 function formFrom(record?: CentreRecord): CentreForm {
@@ -143,7 +147,36 @@ function useGet<T>(path: string) {
   };
 }
 
+function regionNameOf(codeOrLabel: string, tr: (fr: string, en: string) => string): string {
+  const byCodeOrEn: Record<string, [string, string]> = {
+    AD: ['Adamaoua', 'Adamawa'],
+    adamawa: ['Adamaoua', 'Adamawa'],
+    CE: ['Centre', 'Centre'],
+    centre: ['Centre', 'Centre'],
+    ES: ['Est', 'East'],
+    east: ['Est', 'East'],
+    EN: ['Extrême-Nord', 'Far North'],
+    'far north': ['Extrême-Nord', 'Far North'],
+    LT: ['Littoral', 'Littoral'],
+    littoral: ['Littoral', 'Littoral'],
+    NO: ['Nord', 'North'],
+    north: ['Nord', 'North'],
+    NW: ['Nord-Ouest', 'North West'],
+    'north west': ['Nord-Ouest', 'North West'],
+    OU: ['Ouest', 'West'],
+    west: ['Ouest', 'West'],
+    SU: ['Sud', 'South'],
+    south: ['Sud', 'South'],
+    SW: ['Sud-Ouest', 'South West'],
+    'south west': ['Sud-Ouest', 'South West'],
+    'not assigned': ['Non affectée', 'Not assigned'],
+  };
+  const found = byCodeOrEn[codeOrLabel] ?? byCodeOrEn[codeOrLabel.trim().toLowerCase()];
+  return found ? tr(found[0], found[1]) : codeOrLabel;
+}
+
 export function Centres() {
+  const { tr, statusLabel } = useTranslation();
   const options = useGet<CentreOptions>(
     '/admin/centres/options',
   );
@@ -176,10 +209,13 @@ export function Centres() {
     <div className="centres-page">
       <header className="centres-heading">
         <div>
-          <p>Administration</p>
-          <h1>Centres &amp; offices</h1>
+          <p>{tr('Administration', 'Administration')}</p>
+          <h1>{tr('Centres et agences', 'Centres & offices')}</h1>
           <span>
-            Manage centres and review their assigned staff.
+            {tr(
+              'Gérez les centres CNPS et consultez le personnel qui y est affecté.',
+              'Manage centres and review their assigned staff.',
+            )}
           </span>
         </div>
 
@@ -192,12 +228,12 @@ export function Centres() {
           }
         >
           <Plus size={17} aria-hidden="true" />
-          Add centre
+          {tr('Ajouter un centre', 'Add centre')}
         </button>
       </header>
 
       {options.loading && (
-        <p role="status">Loading available options…</p>
+        <p role="status">{tr('Chargement des options disponibles…', 'Loading available options…')}</p>
       )}
 
       {options.error && (
@@ -205,7 +241,7 @@ export function Centres() {
           <p>{options.error}</p>
 
           <button type="button" onClick={options.reload}>
-            Retry options
+            {tr('Réessayer les options', 'Retry options')}
           </button>
         </div>
       )}
@@ -226,12 +262,12 @@ export function Centres() {
           <Search size={18} aria-hidden="true" />
 
           <span className="centres-sr-only">
-            Search centres
+            {tr('Rechercher des centres', 'Search centres')}
           </span>
 
           <input
             type="search"
-            placeholder="Search by centre name or code"
+            placeholder={tr('Rechercher par nom ou code du centre', 'Search by centre name or code')}
             value={search}
             disabled={panelOpen}
             onChange={event =>
@@ -242,7 +278,7 @@ export function Centres() {
 
         <label>
           <span className="centres-sr-only">
-            Filter by status
+            {tr('Filtrer par statut', 'Filter by status')}
           </span>
 
           <select
@@ -252,11 +288,11 @@ export function Centres() {
               setStatus(event.target.value)
             }
           >
-            <option value="">All statuses</option>
+            <option value="">{tr('Tous les statuts', 'All statuses')}</option>
 
             {options.data?.statuses.map(item => (
               <option key={item.code} value={item.code}>
-                {item.label}
+                {statusLabel(item.code)}
               </option>
             ))}
           </select>
@@ -266,7 +302,7 @@ export function Centres() {
           type="submit"
           disabled={panelOpen || list.loading}
         >
-          Search
+          {tr('Rechercher', 'Search')}
         </button>
 
         <button
@@ -282,7 +318,7 @@ export function Centres() {
             });
           }}
         >
-          Clear
+          {tr('Effacer', 'Clear')}
         </button>
       </form>
 
@@ -292,14 +328,14 @@ export function Centres() {
       >
         {list.loading ? (
           <p className="centres-empty" role="status">
-            Loading centres…
+            {tr('Chargement des centres…', 'Loading centres…')}
           </p>
         ) : list.error ? (
           <div className="centres-feedback" role="alert">
             <p>{list.error}</p>
 
             <button type="button" onClick={list.reload}>
-              Try again
+              {tr('Réessayer', 'Try again')}
             </button>
           </div>
         ) : list.data ? (
@@ -308,26 +344,26 @@ export function Centres() {
               <div className="centres-empty">
                 <Building2 size={42} aria-hidden="true" />
 
-                <h2>No centres to display</h2>
+                <h2>{tr('Aucun centre à afficher', 'No centres to display')}</h2>
 
                 <p>
-                  No centres match the current search.
+                  {tr('Aucun centre ne correspond à la recherche actuelle.', 'No centres match the current search.')}
                 </p>
               </div>
             ) : (
               <div className="centres-table-scroll">
                 <table>
                   <caption className="centres-sr-only">
-                    Centres and offices
+                    {tr('Centres et agences', 'Centres and offices')}
                   </caption>
 
                   <thead>
                     <tr>
-                      <th scope="col">Code</th>
-                      <th scope="col">Centre name</th>
-                      <th scope="col">Region</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Actions</th>
+                      <th scope="col">{tr('Code', 'Code')}</th>
+                      <th scope="col">{tr('Nom du centre', 'Centre name')}</th>
+                      <th scope="col">{tr('Région', 'Region')}</th>
+                      <th scope="col">{tr('Statut', 'Status')}</th>
+                      <th scope="col">{tr('Actions', 'Actions')}</th>
                     </tr>
                   </thead>
 
@@ -336,11 +372,11 @@ export function Centres() {
                       <tr key={centre.id}>
                         <td>{centre.code}</td>
                         <td>{centre.name}</td>
-                        <td>{centre.regionLabel}</td>
+                        <td>{regionNameOf(centre.regionLabel, tr)}</td>
 
                         <td>
                           <span className="centres-status">
-                            {centre.status.label}
+                            {statusLabel(centre.status.code)}
                           </span>
                         </td>
 
@@ -348,7 +384,7 @@ export function Centres() {
                           <button
                             type="button"
                             disabled={panelOpen || !options.data}
-                            aria-label={`View ${centre.name}`}
+                            aria-label={`${tr('Voir', 'View')} ${centre.name}`}
                             onClick={() =>
                               setSelection({
                                 kind: 'details',
@@ -356,7 +392,7 @@ export function Centres() {
                               })
                             }
                           >
-                            View
+                            {tr('Voir', 'View')}
                           </button>
                         </td>
                       </tr>
@@ -368,12 +404,12 @@ export function Centres() {
 
             <nav
               className="centres-pagination"
-              aria-label="Centre result pages"
+              aria-label={tr('Pages de résultats des centres', 'Centre result pages')}
             >
               <span>
-                {list.data.total} centres
+                {list.data.total} {tr('centres', 'centres')}
                 {' · '}
-                Page {list.data.page}
+                {tr('Page', 'Page')} {list.data.page}
               </span>
 
               <div>
@@ -389,7 +425,7 @@ export function Centres() {
                     }))
                   }
                 >
-                  Previous
+                  {tr('Précédent', 'Previous')}
                 </button>
 
                 <button
@@ -406,7 +442,7 @@ export function Centres() {
                     }))
                   }
                 >
-                  Next
+                  {tr('Suivant', 'Next')}
                 </button>
               </div>
             </nav>
@@ -448,6 +484,7 @@ function CentreDetails({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { tr } = useTranslation();
   const state = useGet<CentreRecord>(
     `/admin/centres/${encodeURIComponent(id)}`,
   );
@@ -455,8 +492,8 @@ function CentreDetails({
   if (state.loading) {
     return (
       <section className="centres-card centres-editor">
-        <p role="status">Loading centre details…</p>
-        <button type="button" onClick={onClose}>Close</button>
+        <p role="status">{tr('Chargement des détails du centre…', 'Loading centre details…')}</p>
+        <button type="button" onClick={onClose}>{tr('Fermer', 'Close')}</button>
       </section>
     );
   }
@@ -465,16 +502,16 @@ function CentreDetails({
     return (
       <section className="centres-card centres-editor">
         <p role="alert">
-          {state.error || 'Centre details could not be verified.'}
+          {state.error || tr('Les détails du centre n\'ont pas pu être vérifiés.', 'Centre details could not be verified.')}
         </p>
 
         <div className="centres-actions">
           <button type="button" onClick={state.reload}>
-            Try again
+            {tr('Réessayer', 'Try again')}
           </button>
 
           <button type="button" onClick={onClose}>
-            Close
+            {tr('Fermer', 'Close')}
           </button>
         </div>
       </section>
@@ -506,6 +543,7 @@ function CentreEditor({
   onSaved: () => void;
   reload?: () => void;
 }) {
+  const { tr, statusLabel, roleLabel } = useTranslation();
   const [record, setRecord] = useState(initialRecord);
   const [form, setForm] = useState(() =>
     formFrom(initialRecord ?? undefined),
@@ -565,7 +603,7 @@ function CentreEditor({
 
       if (
         lock.current ||
-        !window.confirm('Discard your unsaved centre changes?')
+        !window.confirm(tr('Abandonner les modifications non enregistrées du centre ?', 'Discard your unsaved centre changes?'))
       ) {
         event.preventDefault();
         event.stopPropagation();
@@ -586,7 +624,7 @@ function CentreEditor({
 
     if (
       dirty &&
-      !window.confirm('Discard your unsaved centre changes?')
+      !window.confirm(tr('Abandonner les modifications non enregistrées du centre ?', 'Discard your unsaved centre changes?'))
     ) return;
 
     onClose();
@@ -619,7 +657,7 @@ function CentreEditor({
         item => item.code === form.statusCode,
       )
     ) {
-      setError('Complete the required centre information.');
+      setError(tr('Veuillez compléter les informations obligatoires du centre.', 'Complete the required centre information.'));
       return;
     }
 
@@ -648,14 +686,17 @@ function CentreEditor({
 
       if (!result.id || (record && result.id !== record.id)) {
         throw new Error(
-          'The saved centre could not be verified. Check the list before retrying.',
+          tr(
+            'Le centre enregistré n\'a pas pu être vérifié. Consultez la liste avant de réessayer.',
+            'The saved centre could not be verified. Check the list before retrying.',
+          ),
         );
       }
 
       setRecord(result);
       setForm(formFrom(result));
       setEditing(false);
-      setMessage('Centre saved.');
+      setMessage(tr('Centre enregistré.', 'Centre saved.'));
       onSaved();
     } catch (caught) {
       setError(errorMessage(caught));
@@ -677,13 +718,13 @@ function CentreEditor({
       <header className="centres-editor-heading">
         <div>
           <h2 id="centre-editor-title">
-            {record ? record.name : 'Add centre'}
+            {record ? record.name : tr('Ajouter un centre', 'Add centre')}
           </h2>
 
           <p>
             {editing
-              ? 'Complete the centre information below.'
-              : 'Centre details and assigned staff.'}
+              ? tr('Complétez les informations du centre ci-dessous.', 'Complete the centre information below.')
+              : tr('Détails du centre et personnel affecté.', 'Centre details and assigned staff.')}
           </p>
         </div>
 
@@ -692,7 +733,7 @@ function CentreEditor({
           disabled={saving}
           onClick={close}
         >
-          Close
+          {tr('Fermer', 'Close')}
         </button>
       </header>
 
@@ -703,7 +744,10 @@ function CentreEditor({
           {mustReload && (
             <>
               <p>
-                Check the saved information before attempting another change.
+                {tr(
+                  'Vérifiez les informations enregistrées avant d\'effectuer une nouvelle modification.',
+                  'Check the saved information before attempting another change.',
+                )}
               </p>
 
               {record && reload ? (
@@ -714,12 +758,15 @@ function CentreEditor({
                     if (
                       !dirty ||
                       window.confirm(
-                        'Reload the centre and discard unsaved changes?',
+                        tr(
+                          'Recharger le centre et abandonner les modifications non enregistrées ?',
+                          'Reload the centre and discard unsaved changes?',
+                        ),
                       )
                     ) reload();
                   }}
                 >
-                  Reload centre
+                  {tr('Recharger le centre', 'Reload centre')}
                 </button>
               ) : (
                 <button
@@ -727,7 +774,7 @@ function CentreEditor({
                   disabled={saving}
                   onClick={close}
                 >
-                  Return to centre list
+                  {tr('Retour à la liste des centres', 'Return to centre list')}
                 </button>
               )}
             </>
@@ -752,7 +799,7 @@ function CentreEditor({
           disabled={!editing || saving || mustReload || !canSave}
         >
           <label>
-            Centre code
+            {tr('Code du centre', 'Centre code')}
             <input
               required
               value={form.code}
@@ -763,7 +810,7 @@ function CentreEditor({
           </label>
 
           <label>
-            Centre name
+            {tr('Nom du centre', 'Centre name')}
             <input
               required
               value={form.name}
@@ -774,7 +821,7 @@ function CentreEditor({
           </label>
 
           <label>
-            Region
+            {tr('Région', 'Region')}
             <select
               required
               value={form.regionCode}
@@ -782,27 +829,27 @@ function CentreEditor({
                 change('regionCode', event.target.value)
               }
             >
-              <option value="">Select region</option>
+              <option value="">{tr('Sélectionner une région', 'Select region')}</option>
 
               {record &&
                 !options.regions.some(
                   item => item.code === record.regionCode,
                 ) && (
                   <option value={record.regionCode} disabled>
-                    {record.regionLabel}
+                    {regionNameOf(record.regionCode || record.regionLabel, tr)}
                   </option>
                 )}
 
               {options.regions.map(item => (
                 <option key={item.code} value={item.code}>
-                  {item.label}
+                  {regionNameOf(item.code, tr)}
                 </option>
               ))}
             </select>
           </label>
 
           <label>
-            Status
+            {tr('Statut', 'Status')}
             <select
               required
               value={form.statusCode}
@@ -810,27 +857,27 @@ function CentreEditor({
                 change('statusCode', event.target.value)
               }
             >
-              <option value="">Select status</option>
+              <option value="">{tr('Sélectionner un statut', 'Select status')}</option>
 
               {record &&
                 !options.statuses.some(
                   item => item.code === record.status.code,
                 ) && (
                   <option value={record.status.code} disabled>
-                    {record.status.label}
+                    {statusLabel(record.status.code)}
                   </option>
                 )}
 
               {options.statuses.map(item => (
                 <option key={item.code} value={item.code}>
-                  {item.label}
+                  {statusLabel(item.code)}
                 </option>
               ))}
             </select>
           </label>
 
           <label className="centres-wide">
-            Address
+            {tr('Adresse', 'Address')}
             <textarea
               rows={3}
               value={form.address}
@@ -844,10 +891,10 @@ function CentreEditor({
         <footer className="centres-form-footer">
           <span role="status">
             {saving
-              ? 'Saving…'
+              ? tr('Enregistrement…', 'Saving…')
               : dirty
-                ? 'Unsaved changes'
-                : 'No unsaved changes'}
+                ? tr('Modifications non enregistrées', 'Unsaved changes')
+                : tr('Aucune modification en attente', 'No unsaved changes')}
           </span>
 
           <div className="centres-actions">
@@ -868,7 +915,7 @@ function CentreEditor({
                     if (!mustReload) setError('');
                   }}
                 >
-                  Cancel
+                  {tr('Annuler', 'Cancel')}
                 </button>
 
                 <button
@@ -881,7 +928,7 @@ function CentreEditor({
                     mustReload
                   }
                 >
-                  Save centre
+                  {tr('Enregistrer le centre', 'Save centre')}
                 </button>
               </>
             ) : (
@@ -892,7 +939,7 @@ function CentreEditor({
                   disabled={mustReload}
                   onClick={() => setEditing(true)}
                 >
-                  Edit centre
+                  {tr('Modifier le centre', 'Edit centre')}
                 </button>
               )
             )}
@@ -902,21 +949,21 @@ function CentreEditor({
 
       {record && (
         <section className="centres-staff">
-          <h3>Assigned staff</h3>
+          <h3>{tr('Personnel affecté', 'Assigned staff')}</h3>
 
           {record.staff.length === 0 ? (
-            <p>No staff are assigned to this centre.</p>
+            <p>{tr('Aucun membre du personnel n\'est affecté à ce centre.', 'No staff are assigned to this centre.')}</p>
           ) : (
             <div className="centres-table-scroll">
               <table>
                 <caption className="centres-sr-only">
-                  Staff assigned to {record.name}
+                  {tr('Personnel affecté à', 'Staff assigned to')} {record.name}
                 </caption>
 
                 <thead>
                   <tr>
-                    <th scope="col">Name</th>
-                    <th scope="col">Role</th>
+                    <th scope="col">{tr('Nom', 'Name')}</th>
+                    <th scope="col">{tr('Rôle', 'Role')}</th>
                   </tr>
                 </thead>
 
@@ -924,7 +971,7 @@ function CentreEditor({
                   {record.staff.map(person => (
                     <tr key={person.id}>
                       <td>{person.displayName}</td>
-                      <td>{person.roleLabel}</td>
+                      <td>{roleLabel(person.roleLabel)}</td>
                     </tr>
                   ))}
                 </tbody>

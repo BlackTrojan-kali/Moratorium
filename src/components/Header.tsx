@@ -7,6 +7,7 @@ import type { AuthUser, UserRole } from '../types/domain';
 import { useNotifications } from '../app/NotificationsContext';
 import { useTranslation } from '../i18n/I18nContext';
 import { LanguageSwitch } from '../i18n/LanguageSwitch';
+import { ThemeToggle } from './ThemeToggle';
 
 interface HeaderProps {
   user: AuthUser | null;
@@ -24,7 +25,7 @@ export function Header({
   const role = user?.role ?? previewRole;
   const photoUrl = rolePhotoByRole[role];
   const { unreadCount } = useNotifications();
-  const { t } = useTranslation();
+  const { t, tr } = useTranslation();
 
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
 
@@ -47,6 +48,7 @@ export function Header({
 
       <div className="workspace-header-actions">
         <LanguageSwitch />
+        <ThemeToggle />
 
         {/* One notification control: it opens the notifications page. */}
         <Link
@@ -70,7 +72,7 @@ export function Header({
         <Link
           to="/profile"
           className="workspace-account"
-          title="View profile"
+          title={tr('Voir mon profil', 'View profile')}
         >
           <div className="workspace-avatar" aria-hidden="true">
             {failedPhoto !== photoUrl ? (
@@ -85,7 +87,7 @@ export function Header({
           </div>
 
           <div className="workspace-account-text">
-            <strong>{user?.displayName ?? 'Not signed in'}</strong>
+            <strong>{user?.displayName ?? tr('Non connecté', 'Not signed in')}</strong>
           </div>
         </Link>
       </div>

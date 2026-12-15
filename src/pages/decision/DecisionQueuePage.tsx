@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../app/AuthContext';
 import { useTranslation } from '../../i18n/I18nContext';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -17,11 +18,16 @@ import '../../styles/decision.css';
 export function DecisionQueuePage({ view }: { view: string }) {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(() => searchParams.get('requestId'));
   const queue = useData<{ requests: DecisionRow[]; total: number }>(
     `/requests?view=${encodeURIComponent(view)}&page=${page}`,
   );
+  useEffect(() => {
+    const fromUrl = searchParams.get('requestId');
+    if (fromUrl && fromUrl !== selected) setSelected(fromUrl);
+  }, [searchParams, selected]);
   const stage = user ? stageFor(user.role) : null;
 
   if (!stage) {
@@ -50,7 +56,7 @@ export function DecisionQueuePage({ view }: { view: string }) {
           requestId={selected}
           stage={stage}
           onChange={queue.reload}
-          onClose={() => setSelected(null)}
+          onClose={() => { setSelected(null); setSearchParams({}, { replace: true }); }}
         />
       )}
 
@@ -89,7 +95,7 @@ export function DecisionQueuePage({ view }: { view: string }) {
                         <button
                           type="button"
                           className="page-button page-button-primary"
-                          onClick={() => setSelected(row.id)}
+                          onClick={() => { setSelected(row.id); setSearchParams({ requestId: row.id }, { replace: true }); }}
                         >
                           {t('decision.open')}
                         </button>

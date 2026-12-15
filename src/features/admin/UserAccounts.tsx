@@ -35,7 +35,7 @@ const privileged: UserRole[] = ['ce_cea', 's_dct', 'dt', 'dg', 'administrator'];
  * decides what an account may do.
  */
 export function UserAccounts() {
-  const { t } = useTranslation();
+  const { t, tr } = useTranslation();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [employers, setEmployers] = useState<Employer[]>([]);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -70,7 +70,7 @@ export function UserAccounts() {
         setError(
           caught instanceof Error
             ? caught.message
-            : 'Unable to load the accounts.',
+            : tr('Impossible de charger les comptes.', 'Unable to load the accounts.'),
         ),
       )
       .finally(() => setLoading(false));
@@ -101,7 +101,7 @@ export function UserAccounts() {
       setMessage(note);
     } catch (caught) {
       setError(
-        caught instanceof Error ? caught.message : 'The change was refused.',
+        caught instanceof Error ? caught.message : tr('La modification a été refusée.', 'The change was refused.'),
       );
     } finally {
       setBusy(false);
@@ -116,7 +116,10 @@ export function UserAccounts() {
     if (
       privileged.includes(draft.role) &&
       !window.confirm(
-        `${account.displayName} will be able to act as ${t(roleLabelKeys[draft.role])}. Continue?`,
+        tr(
+          `${account.displayName} pourra agir en tant que ${t(roleLabelKeys[draft.role])}. Continuer ?`,
+          `${account.displayName} will be able to act as ${t(roleLabelKeys[draft.role])}. Continue?`,
+        ),
       )
     ) {
       setDrafts(current => ({
@@ -133,7 +136,10 @@ export function UserAccounts() {
           employerId: draft.employerId || undefined,
         });
       },
-      `${account.displayName} is now ${t(roleLabelKeys[draft.role])}.`,
+      tr(
+        `${account.displayName} a maintenant le rôle ${t(roleLabelKeys[draft.role])}.`,
+        `${account.displayName} is now ${t(roleLabelKeys[draft.role])}.`,
+      ),
     );
   }
 
@@ -147,7 +153,7 @@ export function UserAccounts() {
       setResetLink(
         `${window.location.origin}/reset-password#token=${result.token}`,
       );
-    }, 'Reset link created.');
+    }, tr('Lien de réinitialisation généré.', 'Reset link created.'));
   }
 
   function toggleActive(account: Account) {
@@ -158,30 +164,37 @@ export function UserAccounts() {
         });
       },
       account.active
-        ? `${account.displayName} is disabled and signed out.`
-        : `${account.displayName} can sign in again.`,
+        ? tr(
+            `${account.displayName} est désactivé et déconnecté.`,
+            `${account.displayName} is disabled and signed out.`,
+          )
+        : tr(
+            `${account.displayName} peut de nouveau se connecter.`,
+            `${account.displayName} can sign in again.`,
+          ),
     );
   }
 
   return (
     <div className="user-accounts">
       <p className="page-card-text">
-        Accounts register themselves through the public sign-up page. Assign
-        the role that matches what each person does; the change applies the
-        moment their browser makes its next request.
+        {tr(
+          'Les comptes s\'inscrivent eux-mêmes via la page publique d\'inscription. Attribuez le rôle correspondant aux fonctions de chaque utilisateur ; le changement s\'applique dès sa prochaine requête.',
+          'Accounts register themselves through the public sign-up page. Assign the role that matches what each person does; the change applies the moment their browser makes its next request.',
+        )}
       </p>
 
       <div className="page-toolbar">
         <Search size={20} aria-hidden="true" />
 
         <label className="page-sr-only" htmlFor="account-search">
-          Search accounts
+          {tr('Rechercher des comptes', 'Search accounts')}
         </label>
 
         <input
           id="account-search"
           type="search"
-          placeholder="Search by name, email or role"
+          placeholder={tr('Rechercher par nom, e-mail ou rôle', 'Search by name, email or role')}
           value={search}
           onChange={event => setSearch(event.target.value)}
         />
@@ -189,17 +202,17 @@ export function UserAccounts() {
         <button
           type="button"
           className="page-button"
-          onClick={() => void run(async () => {}, 'List refreshed.')}
+          onClick={() => void run(async () => {}, tr('Liste actualisée.', 'List refreshed.'))}
           disabled={busy || loading}
         >
           <RefreshCw size={15} aria-hidden="true" />
-          <span style={{ marginLeft: 6 }}>Refresh</span>
+          <span style={{ marginLeft: 6 }}>{tr('Actualiser', 'Refresh')}</span>
         </button>
       </div>
 
       {loading && (
         <p className="page-state" role="status">
-          Loading accounts…
+          {tr('Chargement des comptes…', 'Loading accounts…')}
         </p>
       )}
 
@@ -218,8 +231,10 @@ export function UserAccounts() {
       {resetLink && (
         <div className="page-note">
           <span>
-            Share this link privately with the verified owner. It expires in 30
-            minutes.
+            {tr(
+              'Partagez ce lien de manière confidentielle avec le titulaire vérifié. Il expire dans 30 minutes.',
+              'Share this link privately with the verified owner. It expires in 30 minutes.',
+            )}
           </span>
           <a href={resetLink}>{resetLink}</a>
         </div>
@@ -227,8 +242,10 @@ export function UserAccounts() {
 
       {!loading && visible.length === 0 && (
         <p className="page-state" role="status">
-          No account matches this search. {accounts.length} account
-          {accounts.length === 1 ? '' : 's'} in total.
+          {tr(
+            `Aucun compte ne correspond à cette recherche. ${accounts.length} compte${accounts.length === 1 ? '' : 's'} au total.`,
+            `No account matches this search. ${accounts.length} account${accounts.length === 1 ? '' : 's'} in total.`,
+          )}
         </p>
       )}
 
@@ -258,18 +275,18 @@ export function UserAccounts() {
                     {account.displayName}
                     {!account.active && (
                       <span className="page-badge page-badge-muted">
-                        Disabled
+                        {tr('Désactivé', 'Disabled')}
                       </span>
                     )}
                   </strong>
 
-                  <span>{account.email ?? 'No email address'}</span>
+                  <span>{account.email ?? tr('Aucune adresse e-mail', 'No email address')}</span>
                   <span>{t(roleLabelKeys[account.role])}</span>
                 </div>
 
                 <div className="page-actions">
                   <label className="account-field">
-                    Role
+                    {tr('Rôle', 'Role')}
                     <select
                       value={draft.role}
                       disabled={busy}
@@ -293,7 +310,7 @@ export function UserAccounts() {
 
                   {needsEmployer && (
                     <label className="account-field">
-                      Employer
+                      {tr('Employeur', 'Employer')}
                       <select
                         value={draft.employerId}
                         disabled={busy}
@@ -307,7 +324,7 @@ export function UserAccounts() {
                           }))
                         }
                       >
-                        <option value="">Select an employer</option>
+                        <option value="">{tr('Sélectionner un employeur', 'Select an employer')}</option>
                         {employers.map(employer => (
                           <option key={employer.id} value={employer.id}>
                             {employer.cnps_number
@@ -329,7 +346,7 @@ export function UserAccounts() {
                     }
                     onClick={() => changeRole(account)}
                   >
-                    Apply role
+                    {tr('Appliquer le rôle', 'Apply role')}
                   </button>
 
                   <button
@@ -338,7 +355,7 @@ export function UserAccounts() {
                     disabled={busy}
                     onClick={() => toggleActive(account)}
                   >
-                    {account.active ? 'Disable' : 'Enable'}
+                    {account.active ? tr('Désactiver', 'Disable') : tr('Activer', 'Enable')}
                   </button>
 
                   <button
@@ -347,7 +364,7 @@ export function UserAccounts() {
                     disabled={busy || !account.active}
                     onClick={() => issueResetLink(account)}
                   >
-                    Reset link
+                    {tr('Lien de réinitialisation', 'Reset link')}
                   </button>
                 </div>
               </li>

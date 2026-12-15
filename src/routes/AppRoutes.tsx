@@ -21,6 +21,7 @@ import { useNewRequestModal } from '../features/deposit/NewRequestModalContext';
 
 import { useAuth } from '../app/AuthContext';
 import { getSidebarGroups } from '../config/roles';
+import { useTranslation } from '../i18n/I18nContext';
 
 import { AppShell } from '../components/layout/AppShell';
 
@@ -59,6 +60,10 @@ import {
 import { DecisionHistoryPage } from '../pages/decision/DecisionHistoryPage';
 import { DecisionQueuePage } from '../pages/decision/DecisionQueuePage';
 import { CpsDepositPage } from '../pages/decision/CpsDepositPage';
+import { DGDecisionsPage } from '../pages/dg/DGDecisionsPage';
+import { DGRemissionsPage } from '../pages/dg/DGRemissionsPage';
+import { DGHistoryPage } from '../pages/dg/DGHistoryPage';
+import { DGPilotagePage } from '../pages/dg/DGPilotagePage';
 
 
 
@@ -122,6 +127,8 @@ const registeredPaths = [
   '/payment-plans/:requestId/new',
   '/payment-plans/:requestId/archive/:archiveId',
   '/requests/:requestId/correspondence/:kind',
+  '/dg/remissions',
+  '/dg/pilotage',
   ...requestWorkspacePaths.map(path => `/${path}`),
   ...operationalPaths.map(path => `/${path}`),
 ];
@@ -146,6 +153,7 @@ function EmployerNewRequestRoute() {
 
 export function AppRoutes() {
   const { user, loading, logout } = useAuth();
+  const { tr } = useTranslation();
   const location = useLocation();
 
   const [logoutError, setLogoutError] = useState('');
@@ -153,7 +161,7 @@ export function AppRoutes() {
   if (loading) {
     return (
       <p className="auth-loading" role="status">
-        Checking your session…
+        {tr('Vérification de votre session…', 'Checking your session…')}
       </p>
     );
   }
@@ -257,7 +265,7 @@ export function AppRoutes() {
       setLogoutError(
         caught instanceof Error
           ? caught.message
-          : 'Unable to sign out. Please try again.',
+          : tr('Impossible de vous déconnecter. Veuillez réessayer.', 'Unable to sign out. Please try again.'),
       );
     });
   }
@@ -355,11 +363,13 @@ export function AppRoutes() {
 
           {/* Stage decision workspaces. One queue component serves every stage
               path because the backend already scopes each view to the actor. */}
-          <Route caseSensitive path="decisions" element={<DecisionQueuePage view="decisions" />} />
+          <Route caseSensitive path="decisions" element={role === 'dg' ? <DGDecisionsPage /> : <DecisionQueuePage view="decisions" />} />
           <Route caseSensitive path="work-queue" element={<DecisionQueuePage view="work-queue" />} />
           <Route caseSensitive path="assignments" element={<DecisionQueuePage view="assignments" />} />
           <Route caseSensitive path="returned" element={<DecisionQueuePage view="returned" />} />
-          <Route caseSensitive path="decision-history" element={<DecisionHistoryPage />} />
+          <Route caseSensitive path="decision-history" element={role === 'dg' ? <DGHistoryPage /> : <DecisionHistoryPage />} />
+          <Route caseSensitive path="dg/remissions" element={role === 'dg' ? <DGRemissionsPage /> : <Unauthorized />} />
+          <Route caseSensitive path="dg/pilotage" element={role === 'dg' ? <DGPilotagePage /> : <Unauthorized />} />
           <Route caseSensitive path="deposits" element={<CpsDepositPage />} />
 
           {/* Notifications */}
@@ -447,7 +457,7 @@ export function AppRoutes() {
               caseSensitive
               key={path}
               path={path}
-              element={path==='admin/reference-data'?<ReferenceData/>:path==='admin/templates'?<Templates/>:path==='payment-plans'?(role === 'employer' ? <PaymentSchedulePage /> : <PaymentPlans />):path==='reconciliation'?<PaymentPlans reconciliation/>:path==='overdue'?<PaymentPlans overdue/>:<Reports title={path==='exports'?'Data exports':path==='reports/financial'?'Financial reports':path==='reports/recovery'?'Recovery reports':'Operational reports'}/>} 
+              element={path==='admin/reference-data'?<ReferenceData/>:path==='admin/templates'?<Templates/>:path==='payment-plans'?(role === 'employer' ? <PaymentSchedulePage /> : <PaymentPlans />):path==='reconciliation'?<PaymentPlans reconciliation/>:path==='overdue'?<PaymentPlans overdue/>:<Reports title={path==='exports'?tr('Exports de données', 'Data exports'):path==='reports/financial'?tr('Rapports financiers', 'Financial reports'):path==='reports/recovery'?tr('Rapports de recouvrement', 'Recovery reports'):tr('Rapports opérationnels', 'Operational reports')}/>} 
             />
           ))}
 

@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { useTranslation } from '../../i18n/I18nContext';
+import { StatusChip } from '../../components/ui/StatusChip';
 import { useData } from '../actors/common';
 import { DashboardLayout } from './DashboardLayout';
 import { useNewRequestModal } from '../deposit/NewRequestModalContext';
@@ -46,61 +48,48 @@ interface RecentRequest {
   debtAmount: string;
 }
 
-function formatMoney(amount: string | number | null | undefined): string {
-  if (amount == null || amount === '') return '0 XAF';
-  const num = Number(amount);
-  if (Number.isNaN(num)) return `${amount} XAF`;
-  return `${num.toLocaleString('fr-FR')} XAF`;
-}
-
-function formatDate(dateStr: string | null | undefined): string {
-  if (!dateStr) return '—';
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return dateStr;
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(d);
-}
-
 export function EmployerDashboard() {
+  const { tr, formatMoney, formatDate, statusLabel } = useTranslation();
   const { openNewRequestModal } = useNewRequestModal();
   const dashboard = useData<EmployerDashboardData>('/dashboard?role=employer');
   const requests = useData<{ items: RecentRequest[] }>('/requests?status=Action required,Under review');
 
   const d = dashboard.data;
 
-  const dashboardMetrics: Metric[] = d ? [
-    {
-      label: 'Demandes totales',
-      value: (d.totalRequests ?? 0).toString(),
-      hint: 'Toutes vos demandes de moratoire',
-    },
-    {
-      label: 'En cours d\'instruction',
-      value: (d.underReview ?? 0).toString(),
-      hint: 'Dossiers en cours de traitement',
-      tone: 'blue' as const,
-    },
-    {
-      label: 'Action requise',
-      value: (d.actionRequired ?? 0).toString(),
-      hint: 'Dossiers à corriger ou compléter',
-      tone: (d.actionRequired ?? 0) > 0 ? 'red' : 'green' as const,
-    },
-    {
-      label: 'Prochaine échéance',
-      value: d.nextInstalment ? formatMoney(d.nextInstalment.amount) : '—',
-      hint: d.nextInstalment ? `Date limite : ${formatDate(d.nextInstalment.dueDate)}` : 'Aucun impayé immédiat',
-      tone: d.nextInstalment && new Date(d.nextInstalment.dueDate) < new Date() ? 'red' : undefined,
-    },
-  ] : [
-    { label: 'Demandes totales', value: '0', hint: 'Toutes vos demandes de moratoire' },
-    { label: 'En cours d\'instruction', value: '0', hint: 'Dossiers en cours de traitement', tone: 'blue' as const },
-    { label: 'Action requise', value: '0', hint: 'Dossiers à corriger ou compléter', tone: 'green' as const },
-    { label: 'Prochaine échéance', value: '—', hint: 'Aucun impayé immédiat' },
-  ];
+  const dashboardMetrics: Metric[] = d
+    ? [
+        {
+          label: tr('Demandes totales', 'Total requests'),
+          value: (d.totalRequests ?? 0).toString(),
+          hint: tr('Toutes vos demandes de moratoire', 'All your moratorium requests'),
+        },
+        {
+          label: tr('En cours d’instruction', 'Under review'),
+          value: (d.underReview ?? 0).toString(),
+          hint: tr('Dossiers en cours de traitement', 'Files currently being processed'),
+          tone: 'blue' as const,
+        },
+        {
+          label: tr('Action requise', 'Action required'),
+          value: (d.actionRequired ?? 0).toString(),
+          hint: tr('Dossiers à corriger ou compléter', 'Files requiring correction or documents'),
+          tone: ((d.actionRequired ?? 0) > 0 ? 'red' : 'green') as 'red' | 'green',
+        },
+        {
+          label: tr('Prochaine échéance', 'Next instalment'),
+          value: d.nextInstalment ? formatMoney(d.nextInstalment.amount) : '—',
+          hint: d.nextInstalment
+            ? tr(`Date limite : ${formatDate(d.nextInstalment.dueDate)}`, `Due date: ${formatDate(d.nextInstalment.dueDate)}`)
+            : tr('Aucun impayé immédiat', 'No immediate instalment due'),
+          tone: d.nextInstalment && new Date(d.nextInstalment.dueDate) < new Date() ? 'red' : undefined,
+        },
+      ]
+    : [
+        { label: tr('Demandes totales', 'Total requests'), value: '0', hint: tr('Toutes vos demandes de moratoire', 'All your moratorium requests') },
+        { label: tr('En cours d’instruction', 'Under review'), value: '0', hint: tr('Dossiers en cours de traitement', 'Files currently being processed'), tone: 'blue' as const },
+        { label: tr('Action requise', 'Action required'), value: '0', hint: tr('Dossiers à corriger ou compléter', 'Files requiring correction or documents'), tone: 'green' as const },
+        { label: tr('Prochaine échéance', 'Next instalment'), value: '—', hint: tr('Aucun impayé immédiat', 'No immediate instalment due') },
+      ];
 
   const plan = d?.activePlan;
   const planScheduled = BigInt(plan?.scheduled || '0');
@@ -109,16 +98,15 @@ export function EmployerDashboard() {
 
   return (
     <DashboardLayout
-      eyebrow="Portail Employeur"
-      title="Tableau de bord"
-      description="Suivez l'avancement de vos demandes de moratoire, vos actions requises et vos échéances de paiement."
+      eyebrow={tr('Portail Employeur', 'Employer portal')}
+      title={tr('Tableau de bord', 'Dashboard')}
+      description={tr(
+        'Suivez l’avancement de vos demandes de moratoire, vos actions requises et vos échéances de paiement.',
+        'Track your moratorium requests, required actions, and upcoming payment instalments.',
+      )}
       action={
-        <button
-          className="primary-button"
-          type="button"
-          onClick={openNewRequestModal}
-        >
-          + Nouvelle demande
+        <button className="primary-button" type="button" onClick={openNewRequestModal}>
+          {tr('+ Nouvelle demande', '+ New request')}
         </button>
       }
       metrics={dashboardMetrics}
@@ -126,12 +114,12 @@ export function EmployerDashboard() {
       <div>
         <section className="panel">
           <div className="panel-header">
-            <h2>Mes demandes récentes</h2>
+            <h2>{tr('Mes demandes récentes', 'Recent requests')}</h2>
             <Link
               className="page-icon-button"
               to="/requests"
-              aria-label="Voir toutes les demandes"
-              title="Voir toutes les demandes"
+              aria-label={tr('Voir toutes les demandes', 'View all requests')}
+              title={tr('Voir toutes les demandes', 'View all requests')}
             >
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
@@ -141,10 +129,10 @@ export function EmployerDashboard() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Référence</th>
-                  <th>Statut</th>
-                  <th>Dette déclarée</th>
-                  <th>Date soumission</th>
+                  <th>{tr('Référence', 'Reference')}</th>
+                  <th>{tr('Statut', 'Status')}</th>
+                  <th>{tr('Dette déclarée', 'Declared debt')}</th>
+                  <th>{tr('Date soumission', 'Submitted on')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -153,29 +141,30 @@ export function EmployerDashboard() {
                     <td>
                       <Link to={`/requests/${request.id}`}>{request.reference}</Link>
                     </td>
-                    <td>{request.status}</td>
+                    <td><StatusChip status={request.status} /></td>
                     <td>{formatMoney(request.debtAmount)}</td>
-                    <td>{new Date(request.submittedAt).toLocaleDateString('fr-FR')}</td>
+                    <td>{formatDate(request.submittedAt)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           ) : (
-            <p className="empty-state">Aucune demande en cours d'action</p>
+            <p className="empty-state">
+              {tr('Aucune demande en cours d’action', 'No active requests requiring attention')}
+            </p>
           )}
         </section>
       </div>
 
       <div className="employer-bottom-grid">
-        {/* Payment progress card */}
         <section className="panel">
           <div className="panel-header">
-            <h2>Avancement du moratoire</h2>
+            <h2>{tr('Avancement du moratoire', 'Moratorium progress')}</h2>
             <Link
               className="page-icon-button"
               to="/payments"
-              aria-label="Consulter l'échéancier"
-              title="Consulter l'échéancier"
+              aria-label={tr('Consulter l’échéancier', 'View payment schedule')}
+              title={tr('Consulter l’échéancier', 'View payment schedule')}
             >
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
@@ -184,35 +173,36 @@ export function EmployerDashboard() {
           {plan ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: 13, fontWeight: 600, color: '#355342' }}>
-                  Moratoire <strong>{plan.reference}</strong> ({plan.state})
+                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--sifor-text, #355342)' }}>
+                  {tr('Moratoire', 'Moratorium')} <strong>{plan.reference}</strong> ({statusLabel(plan.state)})
                 </span>
-                <span style={{ fontSize: 13, fontWeight: 700, color: '#14583d' }}>
-                  {percent}% réglé
+                <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--sifor-accent, #14583d)' }}>
+                  {tr(`${percent}% réglé`, `${percent}% paid`)}
                 </span>
               </div>
 
-              <div style={{ width: '100%', height: 10, background: '#e6ede9', borderRadius: 999, overflow: 'hidden' }}>
+              <div style={{ width: '100%', height: 10, background: 'var(--sifor-soft, #e6ede9)', borderRadius: 999, overflow: 'hidden' }}>
                 <div
                   style={{
                     width: `${percent}%`,
                     height: '100%',
-                    background: '#14583d',
+                    background: 'var(--sifor-accent, #14583d)',
                     borderRadius: 999,
                     transition: 'width 0.3s ease',
                   }}
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#617769' }}>
-                <span>Payé : <strong>{formatMoney(plan.paid)}</strong></span>
-                <span>Total : <strong>{formatMoney(plan.scheduled)}</strong></span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--sifor-muted, #617769)' }}>
+                <span>{tr('Payé :', 'Paid:')} <strong>{formatMoney(plan.paid)}</strong></span>
+                <span>{tr('Total :', 'Total:')} <strong>{formatMoney(plan.scheduled)}</strong></span>
               </div>
 
               {d?.nextInstalment && (
-                <div style={{ background: '#f0f7f3', border: '1px solid #b7d7c6', borderRadius: 8, padding: '10px 12px', fontSize: 12 }}>
-                  <strong>Prochaine mensualité : </strong>
-                  {formatMoney(d.nextInstalment.amount)} avant le <strong>{formatDate(d.nextInstalment.dueDate)}</strong>
+                <div style={{ background: 'var(--sifor-selected, #f0f7f3)', border: '1px solid var(--sifor-border, #b7d7c6)', borderRadius: 8, padding: '10px 12px', fontSize: 12, color: 'var(--sifor-text, #20372b)' }}>
+                  <strong>{tr('Prochaine mensualité : ', 'Next instalment: ')}</strong>
+                  {formatMoney(d.nextInstalment.amount)} {tr('avant le', 'due by')}{' '}
+                  <strong>{formatDate(d.nextInstalment.dueDate)}</strong>
                 </div>
               )}
 
@@ -221,30 +211,32 @@ export function EmployerDashboard() {
                 to={`/payments/${plan.id}`}
                 style={{ alignSelf: 'flex-start', marginTop: 4 }}
               >
-                Ouvrir mon échéancier complet →
+                {tr('Ouvrir mon échéancier complet →', 'Open full payment schedule →')}
               </Link>
             </div>
           ) : (
             <div style={{ padding: '12px 0' }}>
               <p className="empty-state" style={{ marginBottom: 12 }}>
-                Aucun plan d'apurement actif.
+                {tr('Aucun plan d’apurement actif.', 'No active payment plan.')}
               </p>
-              <p style={{ fontSize: 12, color: '#617769', margin: 0 }}>
-                Dès qu'une demande de moratoire est approuvée par la CNPS, votre échéancier mensuel s'affichera ici.
+              <p style={{ fontSize: 12, color: 'var(--sifor-muted, #617769)', margin: 0 }}>
+                {tr(
+                  'Dès qu’une demande de moratoire est approuvée par la CNPS, votre échéancier mensuel s’affichera ici.',
+                  'As soon as a moratorium request is approved by CNPS, your monthly payment schedule will appear here.',
+                )}
               </p>
             </div>
           )}
         </section>
 
-        {/* Recent activity / notifications card */}
         <section className="panel">
           <div className="panel-header">
-            <h2>Activité récente</h2>
+            <h2>{tr('Activité récente', 'Recent activity')}</h2>
             <Link
               className="page-icon-button"
               to="/notifications"
-              aria-label="Voir toutes les notifications"
-              title="Voir toutes les notifications"
+              aria-label={tr('Voir toutes les notifications', 'View all notifications')}
+              title={tr('Voir toutes les notifications', 'View all notifications')}
             >
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
@@ -258,22 +250,24 @@ export function EmployerDashboard() {
                   style={{
                     padding: '8px 12px',
                     borderRadius: 8,
-                    background: n.read_at ? '#f9fcf9' : '#eef7f2',
-                    border: '1px solid #e1ebe5',
+                    background: n.read_at ? 'var(--sifor-bg, #f9fcf9)' : 'var(--sifor-selected, #eef7f2)',
+                    border: '1px solid var(--sifor-border, #e1ebe5)',
                     fontSize: 12,
                   }}
                 >
-                  <div style={{ fontWeight: n.read_at ? 500 : 700, color: '#1a2e22', marginBottom: 2 }}>
+                  <div style={{ fontWeight: n.read_at ? 500 : 700, color: 'var(--sifor-text, #1a2e22)', marginBottom: 2 }}>
                     {n.message}
                   </div>
-                  <div style={{ fontSize: 11, color: '#7a8e81' }}>
+                  <div style={{ fontSize: 11, color: 'var(--sifor-muted, #7a8e81)' }}>
                     {formatDate(n.created_at)}
                   </div>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="empty-state">Aucune notification récente</p>
+            <p className="empty-state">
+              {tr('Aucune notification récente', 'No recent notifications')}
+            </p>
           )}
         </section>
       </div>

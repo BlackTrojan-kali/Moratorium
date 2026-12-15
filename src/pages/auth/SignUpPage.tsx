@@ -8,7 +8,7 @@ import { NewPasswordFields, passwordChecks } from './NewPasswordFields';
 
 export function SignUpPage() {
   const { user, signUp } = useAuth();
-  const { t } = useTranslation();
+  const { t, tr } = useTranslation();
 
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
@@ -44,7 +44,7 @@ export function SignUpPage() {
       setError(
         caught instanceof Error
           ? caught.message
-          : 'Unable to create your account.',
+          : tr('Impossible de créer votre compte.', 'Unable to create your account.'),
       );
     } finally {
       setBusy(false);

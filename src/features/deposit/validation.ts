@@ -6,6 +6,10 @@ import type {
   Options,
 } from './types';
 
+function trMsg(fr: string, en: string): string {
+  return typeof document !== 'undefined' && document.documentElement.lang === 'en' ? en : fr;
+}
+
 export interface FormValues {
   contactName: string;
   contactEmail: string;
@@ -51,7 +55,7 @@ export function checkInput(
   if (!type) {
     issues.push({
       field: 'typeCode',
-      message: 'Select a request type.',
+      message: trMsg('Sélectionnez un type de demande.', 'Select a request type.'),
     });
   }
 
@@ -82,8 +86,10 @@ export function checkInput(
   ) {
     issues.push({
       field: 'months',
-      message:
+      message: trMsg(
+        'Saisissez une durée comprise dans les limites affichées.',
         'Enter a duration within the displayed limits.',
+      ),
     });
   }
 
@@ -105,17 +111,42 @@ export function checkInput(
   ) {
     issues.push({
       field: 'advanceAmount',
-      message:
+      message: trMsg(
+        'Saisissez un montant d\'acompte valide respectant la précision affichée.',
         'Enter a valid advance amount using the displayed currency precision.',
+      ),
     });
   }
 
   if (complete) {
-    for(const field of ['contactName','contactEmail','address','debtAmount'] as const) if(!form[field].trim()) issues.push({field,message:`Complete ${field}.`});
-    if(form.typeCode==='moratorium_remission'&&!form.remissionReason.trim()) issues.push({field:'remissionReason',message:'Explain the requested remission.'});
+    const fieldLabels: Record<'contactName' | 'contactEmail' | 'address' | 'debtAmount', [string, string]> = {
+      contactName: ['le nom du contact', 'contact name'],
+      contactEmail: ['l\'adresse e-mail du contact', 'contact email'],
+      address: ['l\'adresse du siège', 'registered address'],
+      debtAmount: ['le montant total de la dette', 'declared total debt'],
+    };
+    for (const field of ['contactName', 'contactEmail', 'address', 'debtAmount'] as const) {
+      if (!form[field].trim()) {
+        const [frLabel, enLabel] = fieldLabels[field];
+        issues.push({
+          field,
+          message: trMsg(`Veuillez renseigner ${frLabel}.`, `Please complete ${enLabel}.`),
+        });
+      }
+    }
+    if (form.typeCode === 'moratorium_remission' && !form.remissionReason.trim()) {
+      issues.push({
+        field: 'remissionReason',
+        message: trMsg('Veuillez motiver la demande de remise gracieuse.', 'Explain the requested remission.'),
+      });
+    }
   }
   const input: DraftInput = {
-    contactName:form.contactName.trim(),contactEmail:form.contactEmail.trim(),address:form.address.trim(),debtAmount:form.debtAmount.trim(),remissionReason:form.remissionReason.trim(),
+    contactName: form.contactName.trim(),
+    contactEmail: form.contactEmail.trim(),
+    address: form.address.trim(),
+    debtAmount: form.debtAmount.trim(),
+    remissionReason: form.remissionReason.trim(),
     typeCode: form.typeCode,
     reason: form.reason.trim(),
     months: type?.requiresMonths ? months : null,
@@ -139,8 +170,10 @@ export function checkDocuments(
   if (!type) {
     return [{
       field: 'typeCode',
-      message:
+      message: trMsg(
+        'Le type de demande enregistré est indisponible.',
         'The saved request type is unavailable.',
+      ),
     }];
   }
 
@@ -154,8 +187,10 @@ export function checkDocuments(
     )
     .map(rule => ({
       field: 'documents',
-      message:
+      message: trMsg(
+        `Document obligatoire manquant ou non prêt : ${rule.label}.`,
         `Required document not ready: ${rule.label}.`,
+      ),
     }));
 }
 
@@ -165,19 +200,28 @@ export function checkFile(
   existingCount: number,
 ): string | null {
   if (!rule.employerCanUpload) {
-    return 'This document must be supplied by the responsible office.';
+    return trMsg(
+      'Ce document doit être fourni par le centre compétent.',
+      'This document must be supplied by the responsible office.',
+    );
   }
 
   if (existingCount >= rule.maxFiles) {
-    return 'The maximum number of files for this category has been reached.';
+    return trMsg(
+      'Le nombre maximal de fichiers pour cette catégorie a été atteint.',
+      'The maximum number of files for this category has been reached.',
+    );
   }
 
   if (file.size === 0) {
-    return 'The selected file is empty.';
+    return trMsg('Le fichier sélectionné est vide.', 'The selected file is empty.');
   }
 
   if (file.size > rule.maxBytes) {
-    return 'The selected file exceeds the displayed size limit.';
+    return trMsg(
+      'Le fichier sélectionné dépasse la taille maximale autorisée.',
+      'The selected file exceeds the displayed size limit.',
+    );
   }
 
   const name = file.name.toLowerCase();
@@ -199,5 +243,8 @@ export function checkFile(
 
   return accepted
     ? null
-    : 'This file format is not accepted for this category.';
+    : trMsg(
+        'Ce format de fichier n\'est pas accepté pour cette catégorie.',
+        'This file format is not accepted for this category.',
+      );
 }

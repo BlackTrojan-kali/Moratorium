@@ -22,7 +22,7 @@ const STATE_CLASS = {
  * the supporting documents and the recent history.
  */
 export function DecisionDetail({ request }: { request: RequestFile }) {
-  const { t } = useTranslation();
+  const { t, tr, routeLabel, docKindLabel, statusLabel, formatDateTime } = useTranslation();
   const pending = request.approvals.filter(approval => !approval.approved_at);
   const activeStep = pending[0];
   const history = [...request.history].reverse().slice(0, 8);
@@ -46,7 +46,7 @@ export function DecisionDetail({ request }: { request: RequestFile }) {
           </div>
           <div className="page-field">
             <dt>{t('decision.route')}</dt>
-            <dd>{request.route || t('decision.unassigned')}</dd>
+            <dd>{request.route ? routeLabel(request.route) : t('decision.unassigned')}</dd>
           </div>
           <div className="page-field">
             <dt>{t('decision.basis')}</dt>
@@ -103,8 +103,18 @@ export function DecisionDetail({ request }: { request: RequestFile }) {
                       {approval.assessment && (
                         <p>{t('decision.assessment')}: {approval.assessment}</p>
                       )}
+                      {approval.decision_number && (
+                        <p><strong>{tr('Décision N° :', 'Decision No.:')}</strong> {approval.decision_number}</p>
+                      )}
                       {approval.remission && (
-                        <p>{t('decision.remission')}: {approval.remission_rationale}</p>
+                        <p>
+                          {t('decision.remission')}: {approval.remission_rationale}
+                          {approval.remission_rate_pct != null ? ` (${approval.remission_rate_pct} %` : ''}
+                          {approval.remission_amount_xaf ? ` — ${money(approval.remission_amount_xaf)}` : ''}
+                          {approval.remission_rate_pct != null ? ')' : ''}
+                          {approval.reliquat_amount_xaf ? ` · ${tr('Reliquat :', 'Remaining balance:')} ${money(approval.reliquat_amount_xaf)}` : ''}
+                          {approval.reliquat_deadline ? ` ${tr('avant le', 'before')} ${approval.reliquat_deadline}` : ''}
+                        </p>
                       )}
                     </div>
                   </li>
@@ -125,7 +135,7 @@ export function DecisionDetail({ request }: { request: RequestFile }) {
                   <div className="page-row">
                     <div className="page-row-copy">
                       <strong>{document.fileName}</strong>
-                      <span>{kinds[document.kind] ?? document.kind} · {Math.ceil(document.sizeBytes / 1024)} KiB</span>
+                      <span>{docKindLabel(document.kind) ?? kinds[document.kind] ?? document.kind} · {Math.ceil(document.sizeBytes / 1024)} {tr('Kio', 'KiB')}</span>
                     </div>
                     <div className="page-row-meta">
                       <a className="page-button" href={downloadUrl(document.id)}>{t('decision.download')}</a>
@@ -143,8 +153,8 @@ export function DecisionDetail({ request }: { request: RequestFile }) {
           {history.map(entry => (
             <li key={entry.id}>
               <strong>{entry.action.replaceAll('_', ' ').replaceAll('-', ' ')}</strong>
-              <span>{entry.actorName} · {new Date(entry.created_at).toLocaleString()}</span>
-              <span>{entry.from_status} → {entry.to_status}</span>
+              <span>{entry.actorName} · {formatDateTime(entry.created_at)}</span>
+              <span>{statusLabel(entry.from_status)} → {statusLabel(entry.to_status)}</span>
               {entry.note && <p className="decision-prose">{entry.note}</p>}
             </li>
           ))}

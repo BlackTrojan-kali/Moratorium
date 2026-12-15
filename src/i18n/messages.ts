@@ -42,7 +42,11 @@ const en = {
   'nav.awaitingValidation': 'Awaiting validation',
   'nav.validationHistory': 'Validation history',
   'nav.finalDecisions': 'Final decisions',
+  'nav.dgRemissions': 'Remissions & balances',
   'nav.decisionHistory': 'Decision history',
+  'nav.dgPilotage': 'CNPS steering',
+  'nav.auditLog': 'Audit trail',
+  'nav.operationalReports': 'Operational reports',
   'nav.depositVerification': 'Deposit verification',
   'nav.reconciliation': 'Reconciliation',
   'nav.overdueAccounts': 'Overdue accounts',
@@ -71,6 +75,8 @@ const en = {
   'shell.notifications': 'Notifications',
   'shell.unreadNotifications': 'Notifications, {count} unread',
   'shell.checkingSession': 'Checking your session…',
+  'shell.switchToDark': 'Switch to dark mode',
+  'shell.switchToLight': 'Switch to light mode',
 
   // Shared account screens
   'account.backHome': 'Back to home',
@@ -459,7 +465,11 @@ const fr: typeof en = {
   'nav.awaitingValidation': 'En attente de validation',
   'nav.validationHistory': 'Historique des validations',
   'nav.finalDecisions': 'Décisions finales',
+  'nav.dgRemissions': 'Remises gracieuses',
   'nav.decisionHistory': 'Historique des décisions',
+  'nav.dgPilotage': 'Pilotage consolidé',
+  'nav.auditLog': 'Journal d’audit',
+  'nav.operationalReports': 'Rapports de pilotage',
   'nav.depositVerification': 'Vérification des dépôts',
   'nav.reconciliation': 'Rapprochement',
   'nav.overdueAccounts': 'Comptes en retard',
@@ -488,6 +498,8 @@ const fr: typeof en = {
   'shell.notifications': 'Notifications',
   'shell.unreadNotifications': 'Notifications, {count} non lue(s)',
   'shell.checkingSession': 'Vérification de votre session…',
+  'shell.switchToDark': 'Passer en mode sombre',
+  'shell.switchToLight': 'Passer en mode clair',
 
   // Shared account screens
   'account.backHome': 'Retour à l’accueil',

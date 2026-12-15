@@ -41,12 +41,44 @@ import '../../styles/deposit.css';
  * Work the employer can pick up again: an untouched draft or one that was
  * returned for correction. Everything else is read-only from here.
  */
-function rowAction(item: DepositSummary) {
+function translateTypeLabel(raw: string, tr: (fr: string, en: string) => string): string {
+  const key = raw.trim().toLowerCase();
+  if (key === 'moratorium' || key === 'moratorium_only') return tr('Moratoire', 'Moratorium');
+  if (key === 'moratorium with remission' || key === 'moratorium_remission') {
+    return tr('Moratoire avec remise gracieuse', 'Moratorium with remission');
+  }
+  return raw;
+}
+
+function translateEventLabel(raw: string, tr: (fr: string, en: string) => string): string {
+  const key = raw.trim().toLowerCase().replaceAll('_', ' ').replaceAll('-', ' ');
+  const map: Record<string, [string, string]> = {
+    create: ['Création du dossier', 'Request created'],
+    save: ['Enregistrement du brouillon', 'Draft saved'],
+    submit: ['Soumission de la demande', 'Request submitted'],
+    'upload document': ['Ajout de pièce justificative', 'Document uploaded'],
+    'remove document': ['Retrait de pièce justificative', 'Document removed'],
+    assign: ['Affectation du dossier', 'Request assigned'],
+    claim: ['Prise en charge du dossier', 'Request claimed'],
+    release: ['Libération du dossier', 'Request released'],
+    recommend: ['Recommandation transmise', 'Recommendation submitted'],
+    return: ['Retour pour complément', 'Returned for correction'],
+    approve: ['Avis favorable / Approbation', 'Approved / Endorsed'],
+    reject: ['Décision de rejet', 'Rejected'],
+    'confirm deposit': ['Confirmation de l\'acompte CPS', 'CPS advance deposit confirmed'],
+    'activate plan': ['Validation de l\'échéancier', 'Payment plan activated'],
+    'record payment': ['Enregistrement d\'un paiement', 'Payment recorded'],
+  };
+  const found = map[key];
+  return found ? tr(found[0], found[1]) : raw;
+}
+
+function rowAction(item: DepositSummary, tr: (fr: string, en: string) => string) {
   const path = `/requests/${encodeURIComponent(item.id)}`;
 
   if (item.status.code === 'Draft') {
     return {
-      label: 'Continue draft',
+      label: tr('Continuer le brouillon', 'Continue draft'),
       to: `${path}/edit`,
       primary: true,
     };
@@ -54,13 +86,13 @@ function rowAction(item: DepositSummary) {
 
   if (item.status.code === 'Action required') {
     return {
-      label: 'Edit request',
+      label: tr('Modifier la demande', 'Edit request'),
       to: `${path}/edit`,
       primary: true,
     };
   }
 
-  return { label: 'Open', to: path, primary: false };
+  return { label: tr('Ouvrir', 'Open'), to: path, primary: false };
 }
 
 function useFilters() {
@@ -135,7 +167,7 @@ function useDownload() {
 export function DepositList() {
   const filters = useFilters();
   const { openNewRequestModal } = useNewRequestModal();
-  const { t } = useTranslation();
+  const { t, tr, statusLabel } = useTranslation();
 
   const [search, setSearch] = useState(filters.q);
   const [status, setStatus] = useState(filters.status);
@@ -160,14 +192,16 @@ export function DepositList() {
       <header className="deposit-heading">
         <div>
           <p className="deposit-eyebrow">
-            Employer portal
+            {tr('Portail employeur', 'Employer portal')}
           </p>
 
-          <h1>My requests</h1>
+          <h1>{tr('Mes demandes', 'My requests')}</h1>
 
           <p>
-            Saved drafts, submitted requests and
-            requests returned for correction.
+            {tr(
+              'Brouillons enregistrés, demandes soumises et dossiers retournés pour correction.',
+              'Saved drafts, submitted requests and requests returned for correction.',
+            )}
           </p>
         </div>
 
@@ -188,7 +222,7 @@ export function DepositList() {
         }}
       >
         <label>
-          Search by reference
+          {tr('Rechercher par référence', 'Search by reference')}
 
           <input
             type="search"
@@ -200,7 +234,7 @@ export function DepositList() {
         </label>
 
         <label>
-          Status
+          {tr('Statut', 'Status')}
 
           <select
             value={status}
@@ -209,14 +243,14 @@ export function DepositList() {
               setStatus(event.target.value)
             }
           >
-            <option value="">All statuses</option>
+            <option value="">{tr('Tous les statuts', 'All statuses')}</option>
 
             {options.data?.statuses.map(item => (
               <option
                 key={item.code}
                 value={item.code}
               >
-                {item.label}
+                {statusLabel(item.code)}
               </option>
             ))}
           </select>
@@ -226,7 +260,7 @@ export function DepositList() {
           type="submit"
           disabled={state.loading}
         >
-          Search
+          {tr('Rechercher', 'Search')}
         </button>
 
         <button
@@ -237,7 +271,7 @@ export function DepositList() {
             filters.apply('', '');
           }}
         >
-          Clear
+          {tr('Effacer', 'Clear')}
         </button>
       </form>
 
@@ -256,32 +290,32 @@ export function DepositList() {
       />
 
       {state.data && (
-        <Panel title="Requests">
+        <Panel title={tr('Demandes', 'Requests')}>
           {!state.data.items.length ? (
             <p className="deposit-state">
-              No requests match this view.
+              {tr('Aucune demande ne correspond à cette vue.', 'No requests match this view.')}
             </p>
           ) : (
             <div className="deposit-table-scroll">
               <table>
                 <caption className="deposit-sr">
-                  Your requests
+                  {tr('Vos demandes', 'Your requests')}
                 </caption>
 
                 <thead>
                   <tr>
-                    <th>Reference</th>
-                    <th>Type</th>
-                    <th>Status</th>
-                    <th>Updated</th>
-                    <th>Submitted</th>
-                    <th>Action</th>
+                    <th>{tr('Référence', 'Reference')}</th>
+                    <th>{tr('Type', 'Type')}</th>
+                    <th>{tr('Statut', 'Status')}</th>
+                    <th>{tr('Mis à jour', 'Updated')}</th>
+                    <th>{tr('Soumis le', 'Submitted')}</th>
+                    <th>{tr('Action', 'Action')}</th>
                   </tr>
                 </thead>
 
                 <tbody>
                   {state.data.items.map(item => {
-                    const action = rowAction(item);
+                    const action = rowAction(item, tr);
 
                     return (
                       <tr key={item.id}>
@@ -293,11 +327,11 @@ export function DepositList() {
                           </Link>
                         </td>
 
-                        <td>{item.typeLabel}</td>
+                        <td>{translateTypeLabel(item.typeLabel, tr)}</td>
 
                         <td>
                           <span className="deposit-status">
-                            {item.status.label}
+                            {statusLabel(item.status.code)}
                           </span>
                         </td>
 
@@ -306,7 +340,7 @@ export function DepositList() {
                         <td>
                           {item.submittedAt
                             ? dateTime(item.submittedAt)
-                            : 'Not submitted'}
+                            : tr('Non soumise', 'Not submitted')}
                         </td>
 
                         <td>
@@ -340,54 +374,56 @@ export function DepositList() {
 }
 
 function Overview({ record }: { record: Deposit }) {
+  const { tr, statusLabel } = useTranslation();
+
   return (
     <dl className="deposit-facts">
       <div>
-        <dt>Reference</dt>
+        <dt>{tr('Référence', 'Reference')}</dt>
         <dd>{record.reference}</dd>
       </div>
 
       <div>
-        <dt>Employer</dt>
+        <dt>{tr('Employeur', 'Employer')}</dt>
         <dd>{record.employer.name}</dd>
       </div>
 
       <div>
-        <dt>CNPS number</dt>
+        <dt>{tr('Numéro CNPS', 'CNPS number')}</dt>
         <dd>{record.employer.cnpsNumber}</dd>
       </div>
 
       <div>
-        <dt>Request type</dt>
-        <dd>{record.typeLabel}</dd>
+        <dt>{tr('Type de demande', 'Request type')}</dt>
+        <dd>{translateTypeLabel(record.typeLabel, tr)}</dd>
       </div>
 
       <div>
-        <dt>Status</dt>
-        <dd>{record.status.label}</dd>
+        <dt>{tr('Statut', 'Status')}</dt>
+        <dd>{statusLabel(record.status.code)}</dd>
       </div>
 
       <div>
-        <dt>Submitted</dt>
+        <dt>{tr('Soumise le', 'Submitted')}</dt>
         <dd>
           {record.submittedAt
             ? dateTime(record.submittedAt)
-            : 'Not submitted'}
+            : tr('Non soumise', 'Not submitted')}
         </dd>
       </div>
 
       <div>
-        <dt>Requested months</dt>
+        <dt>{tr('Mois demandés', 'Requested months')}</dt>
         <dd>
-          {record.fields.months ?? 'Not applicable'}
+          {record.fields.months ?? tr('Sans objet', 'Not applicable')}
         </dd>
       </div>
 
       <div>
-        <dt>Declared advance amount</dt>
+        <dt>{tr('Montant d\'acompte déclaré', 'Declared advance amount')}</dt>
         <dd>
           {record.fields.advanceAmount === null
-            ? 'Not supplied'
+            ? tr('Non renseigné', 'Not supplied')
             : money(
                 record.fields.advanceAmount,
                 record.currency,
@@ -400,6 +436,7 @@ function Overview({ record }: { record: Deposit }) {
 }
 
 export function DepositDetails() {
+  const { tr } = useTranslation();
   const { requestId } =
     useParams<{ requestId: string }>();
 
@@ -408,7 +445,7 @@ export function DepositDetails() {
     signal => {
       if (!requestId) {
         return Promise.reject(
-          new Error('No request selected.'),
+          new Error(tr('Aucune demande sélectionnée.', 'No request selected.')),
         );
       }
 
@@ -426,7 +463,12 @@ export function DepositDetails() {
     if (!record || !options.data) return;
 
     if (
-      !window.confirm(`Remove ${document.fileName} from this request?`)
+      !window.confirm(
+        tr(
+          `Retirer ${document.fileName} de cette demande ?`,
+          `Remove ${document.fileName} from this request?`,
+        ),
+      )
     ) return;
 
     setDocumentBusy(true);
@@ -447,16 +489,16 @@ export function DepositDetails() {
       <header className="deposit-heading">
         <div>
           <p className="deposit-eyebrow">
-            Request tracking
+            {tr('Suivi de demande', 'Request tracking')}
           </p>
 
           <h1>
-            {record?.reference ?? 'Request details'}
+            {record?.reference ?? tr('Détails de la demande', 'Request details')}
           </h1>
         </div>
 
         <Link to="/requests">
-          Back to my requests
+          {tr('Retour à mes demandes', 'Back to my requests')}
         </Link>
       </header>
 
@@ -474,7 +516,7 @@ export function DepositDetails() {
                 className="deposit-primary"
                 to={`/requests/${encodeURIComponent(record.id)}/edit`}
               >
-                Edit or complete request
+                {tr('Modifier ou compléter la demande', 'Edit or complete request')}
               </Link>
             )}
 
@@ -482,7 +524,7 @@ export function DepositDetails() {
               <Link
                 to={`/requests/${encodeURIComponent(record.id)}/receipt`}
               >
-                Submission receipt
+                {tr('Récépissé de dépôt', 'Submission receipt')}
               </Link>
             )}
 
@@ -491,7 +533,7 @@ export function DepositDetails() {
                 className="deposit-primary"
                 to={`/payments/${encodeURIComponent(record.id)}`}
               >
-                📅 Voir l'échéancier de paiement
+                {tr('📅 Voir l\'échéancier de paiement', '📅 View payment schedule')}
               </Link>
             )}
 
@@ -499,12 +541,12 @@ export function DepositDetails() {
               type="button"
               onClick={state.reload}
             >
-              Refresh
+              {tr('Actualiser', 'Refresh')}
             </button>
           </div>
 
           {record.corrections.length > 0 && (
-            <Panel title="Corrections requested">
+            <Panel title={tr('Corrections demandées', 'Corrections requested')}>
               <ul>
                 {record.corrections.map((item, index) => (
                   <li key={index}>{item}</li>
@@ -513,32 +555,41 @@ export function DepositDetails() {
             </Panel>
           )}
 
-          {['Approved','Active','Completed','Overdue','Rejected'].includes(record.status.code)&&<Link to={`/requests/${record.id}/correspondence/${record.status.code==='Rejected'?'rejection':'approval'}`}>Review decision correspondence</Link>}
-          {['Approved','Active','Completed','Overdue'].includes(record.status.code) && (
-            <div style={{ background: '#e8f3ee', border: '1px solid #9ec5b2', borderRadius: 10, padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '14px 0' }}>
+          {['Approved', 'Active', 'Completed', 'Overdue', 'Rejected'].includes(record.status.code) && (
+            <Link to={`/requests/${record.id}/correspondence/${record.status.code === 'Rejected' ? 'rejection' : 'approval'}`}>
+              {tr('Consulter la correspondance de décision', 'Review decision correspondence')}
+            </Link>
+          )}
+          {['Approved', 'Active', 'Completed', 'Overdue'].includes(record.status.code) && (
+            <div style={{ background: 'var(--sifor-selected, #e8f3ee)', border: '1px solid var(--sifor-border, #9ec5b2)', borderRadius: 10, padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '14px 0' }}>
               <div>
-                <strong style={{ color: '#14583d', fontSize: 14 }}>Accord de moratoire en vigueur</strong>
-                <p style={{ margin: '4px 0 0', color: '#355342', fontSize: 13 }}>
-                  Votre plan d'apurement et vos mensualités sont disponibles dans votre échéancier officiel.
+                <strong style={{ color: 'var(--sifor-accent, #14583d)', fontSize: 14 }}>
+                  {tr('Accord de moratoire en vigueur', 'Moratorium agreement in effect')}
+                </strong>
+                <p style={{ margin: '4px 0 0', color: 'var(--sifor-text, #355342)', fontSize: 13 }}>
+                  {tr(
+                    'Votre plan d\'apurement et vos mensualités sont disponibles dans votre échéancier officiel.',
+                    'Your repayment plan and monthly instalments are available in your official schedule.',
+                  )}
                 </p>
               </div>
               <Link className="deposit-primary" to={`/payments/${encodeURIComponent(record.id)}`}>
-                Consulter l'échéancier
+                {tr('Consulter l\'échéancier', 'View schedule')}
               </Link>
             </div>
           )}
-          <Panel title="Request overview">
-            <p>Declared total debt: {money(record.fields.debtAmount || null, record.currency)}</p>
-            <p>Contact: {record.fields.contactName} · {record.fields.contactEmail} · {record.fields.address}</p>
-            {record.fields.remissionReason && <p>Remission grounds: {record.fields.remissionReason}</p>}
+          <Panel title={tr('Aperçu de la demande', 'Request overview')}>
+            <p>{tr('Dette totale déclarée :', 'Declared total debt:')} {money(record.fields.debtAmount || null, record.currency)}</p>
+            <p>{tr('Contact :', 'Contact:')} {record.fields.contactName} · {record.fields.contactEmail} · {record.fields.address}</p>
+            {record.fields.remissionReason && <p>{tr('Motifs de la remise :', 'Remission grounds:')} {record.fields.remissionReason}</p>}
             <Overview record={record} />
           </Panel>
 
-          <Panel title="Debt information">
+          <Panel title={tr('Informations de dette', 'Debt information')}>
             {record.debt ? (
               <dl className="deposit-facts">
                 <div>
-                  <dt>Principal</dt>
+                  <dt>{tr('Principal', 'Principal')}</dt>
                   <dd>
                     {money(
                       record.debt.principal,
@@ -548,7 +599,7 @@ export function DepositDetails() {
                 </div>
 
                 <div>
-                  <dt>Penalties</dt>
+                  <dt>{tr('Pénalités', 'Penalties')}</dt>
                   <dd>
                     {money(
                       record.debt.penalties,
@@ -558,18 +609,18 @@ export function DepositDetails() {
                 </div>
 
                 <div>
-                  <dt>Retrieved</dt>
+                  <dt>{tr('Relevé le', 'Retrieved')}</dt>
                   <dd>
                     {dateTime(record.debt.observedAt)}
                   </dd>
                 </div>
               </dl>
             ) : (
-              <p>Debt information unavailable.</p>
+              <p>{tr('Informations de dette indisponibles.', 'Debt information unavailable.')}</p>
             )}
           </Panel>
 
-          <Panel title="Supporting documents">
+          <Panel title={tr('Pièces justificatives', 'Supporting documents')}>
             {downloads.error && (
               <p role="alert">{downloads.error}</p>
             )}
@@ -588,12 +639,12 @@ export function DepositDetails() {
             />
           </Panel>
 
-          <Panel title="History">
+          <Panel title={tr('Historique', 'History')}>
             {record.history.length ? (
               <ol className="deposit-timeline">
                 {record.history.map(event => (
                   <li key={event.id}>
-                    <strong>{event.label}</strong>
+                    <strong>{translateEventLabel(event.label, tr)}</strong>
 
                     <p>
                       {event.actorName}
@@ -610,7 +661,7 @@ export function DepositDetails() {
                 ))}
               </ol>
             ) : (
-              <p>No recorded events.</p>
+              <p>{tr('Aucun événement enregistré.', 'No recorded events.')}</p>
             )}
           </Panel>
         </>
@@ -620,6 +671,7 @@ export function DepositDetails() {
 }
 
 export function DepositReceipt() {
+  const { tr } = useTranslation();
   const { requestId } =
     useParams<{ requestId: string }>();
 
@@ -628,7 +680,7 @@ export function DepositReceipt() {
     signal => {
       if (!requestId) {
         return Promise.reject(
-          new Error('No request selected.'),
+          new Error(tr('Aucune demande sélectionnée.', 'No request selected.')),
         );
       }
 
@@ -642,13 +694,13 @@ export function DepositReceipt() {
   return (
     <div className="deposit-module">
       <div className="deposit-actions deposit-toolbar">
-        <Link to="/requests">My requests</Link>
+        <Link to="/requests">{tr('Mes demandes', 'My requests')}</Link>
 
         {record && (
           <Link
             to={`/requests/${encodeURIComponent(record.id)}`}
           >
-            Request details
+            {tr('Détails de la demande', 'Request details')}
           </Link>
         )}
 
@@ -657,7 +709,7 @@ export function DepositReceipt() {
           disabled={!receipt}
           onClick={() => window.print()}
         >
-          Print receipt
+          {tr('Imprimer le récépissé', 'Print receipt')}
         </button>
       </div>
 
@@ -671,56 +723,58 @@ export function DepositReceipt() {
         receipt ? (
           <section className="deposit-panel deposit-receipt">
             <p className="deposit-eyebrow">
-              MoraPay · Request submission
+              {tr('MoraPay · Dépôt de demande', 'MoraPay · Request submission')}
             </p>
 
-            <h1>Submission receipt</h1>
+            <h1>{tr('Récépissé de dépôt', 'Submission receipt')}</h1>
 
             <p>
-              Your request was received. This receipt
-              confirms submission, not approval.
+              {tr(
+                'Votre demande a bien été reçue. Ce récépissé atteste uniquement le dépôt, et non l\'approbation.',
+                'Your request was received. This receipt confirms submission, not approval.',
+              )}
             </p>
 
             <dl className="deposit-facts">
               <div>
-                <dt>Receipt reference</dt>
+                <dt>{tr('Référence du récépissé', 'Receipt reference')}</dt>
                 <dd>{receipt.reference}</dd>
               </div>
 
               <div>
-                <dt>Received on</dt>
+                <dt>{tr('Reçu le', 'Received on')}</dt>
                 <dd>{dateTime(receipt.submittedAt)}</dd>
               </div>
             </dl>
 
             <dl className="deposit-facts">
               <div>
-                <dt>Employer</dt>
+                <dt>{tr('Employeur', 'Employer')}</dt>
                 <dd>{receipt.employerName}</dd>
               </div>
 
               <div>
-                <dt>CNPS number</dt>
+                <dt>{tr('Numéro CNPS', 'CNPS number')}</dt>
                 <dd>{receipt.cnpsNumber}</dd>
               </div>
 
               <div>
-                <dt>Request type</dt>
-                <dd>{receipt.typeLabel}</dd>
+                <dt>{tr('Type de demande', 'Request type')}</dt>
+                <dd>{translateTypeLabel(receipt.typeLabel, tr)}</dd>
               </div>
 
               <div>
-                <dt>Requested months</dt>
+                <dt>{tr('Mois demandés', 'Requested months')}</dt>
                 <dd>
-                  {receipt.fields.months ?? 'Not applicable'}
+                  {receipt.fields.months ?? tr('Sans objet', 'Not applicable')}
                 </dd>
               </div>
 
               <div>
-                <dt>Advance amount</dt>
+                <dt>{tr('Montant d\'acompte', 'Advance amount')}</dt>
                 <dd>
                   {receipt.fields.advanceAmount === null
-                    ? 'Not supplied'
+                    ? tr('Non renseigné', 'Not supplied')
                     : money(
                         receipt.fields.advanceAmount,
                         receipt.currency,
@@ -730,9 +784,9 @@ export function DepositReceipt() {
 
             </dl>
 
-            <p>Declared total debt: {money(receipt.fields.debtAmount || null, receipt.currency)}</p>
-            {receipt.fields.remissionReason && <p>Remission grounds: {receipt.fields.remissionReason}</p>}
-            <h2>Attached documents</h2>
+            <p>{tr('Dette totale déclarée :', 'Declared total debt:')} {money(receipt.fields.debtAmount || null, receipt.currency)}</p>
+            {receipt.fields.remissionReason && <p>{tr('Motifs de la remise :', 'Remission grounds:')} {receipt.fields.remissionReason}</p>}
+            <h2>{tr('Documents joints', 'Attached documents')}</h2>
 
             {receipt.documents.length ? (
               <ul>
@@ -743,14 +797,16 @@ export function DepositReceipt() {
                 ))}
               </ul>
             ) : (
-              <p>No attached documents.</p>
+              <p>{tr('Aucun document joint.', 'No attached documents.')}</p>
             )}
           </section>
         ) : (
-          <Panel title="Receipt unavailable">
+          <Panel title={tr('Récépissé indisponible', 'Receipt unavailable')}>
             <p>
-              No submission receipt has been issued
-              for this request.
+              {tr(
+                'Aucun récépissé de dépôt n\'a encore été émis pour cette demande.',
+                'No submission receipt has been issued for this request.',
+              )}
             </p>
           </Panel>
         )
@@ -760,6 +816,7 @@ export function DepositReceipt() {
 }
 
 export function DepositDocuments() {
+  const { tr } = useTranslation();
   const filters = useFilters();
   const [search, setSearch] = useState(filters.q);
 
@@ -780,18 +837,20 @@ export function DepositDocuments() {
       <header className="deposit-heading">
         <div>
           <p className="deposit-eyebrow">
-            Employer portal
+            {tr('Portail employeur', 'Employer portal')}
           </p>
 
-          <h1>Documents</h1>
+          <h1>{tr('Documents', 'Documents')}</h1>
 
           <p>
-            Files attached to your requests. Add or
-            replace files from an editable request.
+            {tr(
+              'Fichiers joints à vos demandes. Ajoutez ou remplacez des fichiers depuis une demande modifiable.',
+              'Files attached to your requests. Add or replace files from an editable request.',
+            )}
           </p>
         </div>
 
-        <Link to="/requests">My requests</Link>
+        <Link to="/requests">{tr('Mes demandes', 'My requests')}</Link>
       </header>
 
       <form
@@ -802,7 +861,7 @@ export function DepositDocuments() {
         }}
       >
         <label>
-          Filename or request reference
+          {tr('Nom de fichier ou référence de demande', 'Filename or request reference')}
 
           <input
             type="search"
@@ -817,7 +876,7 @@ export function DepositDocuments() {
           type="submit"
           disabled={state.loading}
         >
-          Search
+          {tr('Rechercher', 'Search')}
         </button>
 
         <button
@@ -827,7 +886,7 @@ export function DepositDocuments() {
             filters.apply('', '');
           }}
         >
-          Clear
+          {tr('Effacer', 'Clear')}
         </button>
       </form>
 
@@ -842,7 +901,7 @@ export function DepositDocuments() {
       )}
 
       {state.data && (
-        <Panel title="Your documents">
+        <Panel title={tr('Vos documents', 'Your documents')}>
           <DocumentsTable
             documents={state.data.items}
             busy={downloads.busy}

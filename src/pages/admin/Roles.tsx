@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 
 import { api } from '../../app/api';
+import { useTranslation } from '../../i18n/I18nContext';
 
 import '../../styles/roles.css';
 
@@ -65,12 +66,93 @@ function valuesFrom(data: RolePermissions) {
 }
 
 function errorMessage(error: unknown) {
+  const isEn = typeof document !== 'undefined' && document.documentElement.lang === 'en';
   return error instanceof Error
     ? error.message
-    : 'Unable to complete this action.';
+    : isEn
+      ? 'Unable to complete this action.'
+      : 'Impossible d\'effectuer cette action.';
 }
 
 export function Roles() {
+  const { tr, roleLabel } = useTranslation();
+
+  const roleDescriptionOf = (id: string, fallback: string | null) => {
+    const map: Record<string, [string, string]> = {
+      employer: [
+        'Propre organisation : rédiger, soumettre, corriger, télécharger et suivre ses demandes et échéanciers.',
+        'Own organization: draft, submit, correct, download and track requests and schedules.',
+      ],
+      agent_dt: [
+        'Traite les dossiers affectés, vérifie la complétude, confronte les justificatifs, rédige les notes et prépare les projets de lettres.',
+        'Handles assigned files, checks completeness, compares supporting data, drafts notes and prepares letters.',
+      ],
+      ce_cea: [
+        'Analyse les notes de l\'AGENT (DT), émet un avis et coordonne les échanges avec le CPS.',
+        'Analyses the AGENT (DT) notes, gives an opinion and coordinates exchanges with CPS.',
+      ],
+      s_dct: [
+        'Évalue et vise les notes d\'instruction ainsi que les projets de correspondance.',
+        'Assesses and endorses notes and draft letters.',
+      ],
+      dt: [
+        'Valide les notes, signe les lettres d\'accord et de rejet et vise les projets de décision de remise gracieuse.',
+        'Validates notes, signs acceptance and rejection letters, and endorses draft remission decisions.',
+      ],
+      dg: [
+        'Rend la décision finale sur les notes de la DT et signe les décisions de remise gracieuse.',
+        'Makes the final decision on DT notes and signs remission decisions.',
+      ],
+      cps: [
+        'Émet l\'avis motivé, vérifie l\'acompte, suit l\'exécution locale des moratoires et transmet les informations de suivi.',
+        'Issues the reasoned opinion, verifies deposits, follows local moratorium execution and submits tracking information.',
+      ],
+      administrator: [
+        'Gère les comptes, les références d\'affectation et de délégation, les centres de référence, les modèles de correspondance et la configuration système.',
+        'Manages accounts, assignment and delegation references, reference centres, correspondence templates and system configuration.',
+      ],
+    };
+    const found = map[id];
+    return found ? tr(found[0], found[1]) : fallback;
+  };
+
+  const areaLabelOf = (id: string, fallback: string) => {
+    const map: Record<string, [string, string]> = {
+      requests: ['Demandes (règles de propriété et d\'affectation applicables)', 'Requests (ownership and assignment apply)'],
+      documents: ['Pièces justificatives', 'Supporting documents'],
+      deposits: ['Vérification des acomptes', 'Advance verification'],
+      payments: ['Plans de paiement (contrôles d\'étape et d\'autorité finale applicables)', 'Payment plans (stage and final decision actor checks apply)'],
+      users: ['Comptes utilisateurs', 'Accounts'],
+      centres: ['Centres CPS', 'Centres'],
+      roles: ['Catalogue des rôles', 'Role catalogue'],
+      reports: ['Rapports', 'Reports'],
+      audit: ['Journal d\'audit', 'Audit log'],
+      configuration: ['Configuration système', 'System configuration'],
+      notifications: ['Notifications personnelles', 'Own notifications'],
+      settings: ['Paramètres du compte', 'Own account settings'],
+    };
+    const found = map[id];
+    return found ? tr(found[0], found[1]) : fallback;
+  };
+
+  const actionLabelOf = (code: string, fallback: string) => {
+    const map: Record<string, [string, string]> = {
+      view: ['Consulter', 'View'],
+      create: ['Créer', 'Create'],
+      edit: ['Modifier', 'Edit'],
+      review: ['Instruire', 'Review'],
+      decide: ['Décider', 'Decide'],
+      assign: ['Affecter', 'Assign'],
+      verify: ['Vérifier', 'Verify'],
+      activate: ['Valider', 'Activate'],
+      reconcile: ['Rapprocher', 'Reconcile'],
+      'follow-up': ['Relancer', 'Follow-up'],
+      export: ['Exporter', 'Export'],
+    };
+    const found = map[code];
+    return found ? tr(found[0], found[1]) : fallback;
+  };
+
   const [roles, setRoles] = useState<RoleOption[]>([]);
   const [rolesLoading, setRolesLoading] = useState(true);
   const [rolesError, setRolesError] = useState('');
@@ -132,7 +214,10 @@ export function Roles() {
       .then(result => {
         if (result.roleId !== selectedId) {
           throw new Error(
-            'The service returned permissions for a different role.',
+            tr(
+              'Le service a renvoyé des permissions pour un autre rôle.',
+              'The service returned permissions for a different role.',
+            ),
           );
         }
 
@@ -222,7 +307,7 @@ export function Roles() {
 
       if (
         lock.current ||
-        !window.confirm('Discard your unsaved permission changes?')
+        !window.confirm(tr('Abandonner les modifications de permissions non enregistrées ?', 'Discard your unsaved permission changes?'))
       ) {
         event.preventDefault();
         event.stopPropagation();
@@ -243,7 +328,7 @@ export function Roles() {
 
     if (
       dirty &&
-      !window.confirm('Discard changes and select another role?')
+      !window.confirm(tr('Abandonner les modifications et sélectionner un autre rôle ?', 'Discard changes and select another role?'))
     ) return;
 
     setRecord(null);
@@ -270,7 +355,7 @@ export function Roles() {
 
     if (
       dirty &&
-      !window.confirm('Reload saved permissions and discard your changes?')
+      !window.confirm(tr('Recharger les permissions enregistrées et abandonner vos modifications ?', 'Reload saved permissions and discard your changes?'))
     ) return;
 
     setRecord(null);
@@ -306,14 +391,17 @@ export function Roles() {
 
       if (result.roleId !== record.roleId) {
         throw new Error(
-          'The saved result could not be verified. Reload permissions.',
+          tr(
+            'Le résultat enregistré n\'a pas pu être vérifié. Rechargez les permissions.',
+            'The saved result could not be verified. Reload permissions.',
+          ),
         );
       }
 
       setRecord(result);
       setValues(valuesFrom(result));
       setReviewing(false);
-      setMessage('Role permissions saved.');
+      setMessage(tr('Permissions du rôle enregistrées.', 'Role permissions saved.'));
     } catch (caught) {
       setError(errorMessage(caught));
       setMustReload(true);
@@ -326,10 +414,10 @@ export function Roles() {
   return (
     <div className="roles-page">
       <header className="roles-heading">
-        <p>Administration</p>
-        <h1>Roles &amp; access</h1>
+        <p>{tr('Administration', 'Administration')}</p>
+        <h1>{tr('Rôles et accès', 'Roles & access')}</h1>
         <span>
-          Review the permissions assigned to each role.
+          {tr('Consultez les permissions attribuées à chaque rôle.', 'Review the permissions assigned to each role.')}
         </span>
       </header>
 
@@ -339,10 +427,10 @@ export function Roles() {
             <ShieldCheck size={28} aria-hidden="true" />
           </div>
 
-          <h2>Select role</h2>
+          <h2>{tr('Sélectionner un rôle', 'Select role')}</h2>
 
           {rolesLoading ? (
-            <p role="status">Loading roles…</p>
+            <p role="status">{tr('Chargement des rôles…', 'Loading roles…')}</p>
           ) : rolesError ? (
             <div role="alert">
               <p>{rolesError}</p>
@@ -353,7 +441,7 @@ export function Roles() {
                   setRolesRevision(value => value + 1)
                 }
               >
-                Try again
+                {tr('Réessayer', 'Try again')}
               </button>
             </div>
           ) : (
@@ -362,7 +450,7 @@ export function Roles() {
                 className="roles-sr-only"
                 htmlFor="role-selection"
               >
-                Role
+                {tr('Rôle', 'Role')}
               </label>
 
               <select
@@ -373,21 +461,21 @@ export function Roles() {
                   chooseRole(event.target.value)
                 }
               >
-                <option value="">Select a role</option>
+                <option value="">{tr('Sélectionner un rôle', 'Select a role')}</option>
 
                 {roles.map(role => (
                   <option key={role.id} value={role.id}>
-                    {role.label}
+                    {roleLabel(role.id)}
                   </option>
                 ))}
               </select>
 
               {roles.length === 0 && (
-                <p>No roles are available.</p>
+                <p>{tr('Aucun rôle disponible.', 'No roles are available.')}</p>
               )}
 
-              {selectedRole?.description && (
-                <p>{selectedRole.description}</p>
+              {selectedRole && (
+                <p>{roleDescriptionOf(selectedRole.id, selectedRole.description)}</p>
               )}
             </>
           )}
@@ -396,8 +484,7 @@ export function Roles() {
             <LockKeyhole size={17} aria-hidden="true" />
 
             <p>
-              Protected permissions are managed
-              by the system.
+              {tr('Les permissions protégées sont gérées par le système.', 'Protected permissions are managed by the system.')}
             </p>
           </div>
         </aside>
@@ -408,11 +495,11 @@ export function Roles() {
           aria-busy={loading || saving}
         >
           <header className="roles-card-heading">
-            <h2 id="permissions-title">Permissions</h2>
+            <h2 id="permissions-title">{tr('Permissions', 'Permissions')}</h2>
 
             {selectedRole && (
               <span className="roles-badge">
-                {selectedRole.label}
+                {roleLabel(selectedRole.id)}
               </span>
             )}
           </header>
@@ -424,7 +511,10 @@ export function Roles() {
 
                 {mustReload && (
                   <p>
-                    Reload saved permissions before making another change.
+                    {tr(
+                      'Rechargez les permissions enregistrées avant d\'effectuer une nouvelle modification.',
+                      'Reload saved permissions before making another change.',
+                    )}
                   </p>
                 )}
 
@@ -433,7 +523,7 @@ export function Roles() {
                   disabled={saving}
                   onClick={reloadPermissions}
                 >
-                  Reload permissions
+                  {tr('Recharger les permissions', 'Reload permissions')}
                 </button>
               </div>
             )}
@@ -446,11 +536,13 @@ export function Roles() {
 
             {reviewing && record && (
               <section className="roles-review">
-                <h3>Review changes</h3>
+                <h3>{tr('Vérifier les modifications', 'Review changes')}</h3>
 
                 <p>
-                  These changes affect access for users
-                  assigned to {selectedRole?.label}.
+                  {tr(
+                    `Ces modifications affectent les accès des utilisateurs affectés au rôle ${selectedRole ? roleLabel(selectedRole.id) : ''}.`,
+                    `These changes affect access for users assigned to ${selectedRole ? roleLabel(selectedRole.id) : ''}.`,
+                  )}
                 </p>
 
                 <ul>
@@ -471,10 +563,10 @@ export function Roles() {
                         )}
                       >
                         <strong>
-                          {change.enabled ? 'Allow' : 'Remove'}
+                          {change.enabled ? tr('Autoriser', 'Allow') : tr('Retirer', 'Remove')}
                         </strong>
                         {' '}
-                        {action?.label} — {area?.label}
+                        {action ? actionLabelOf(action.code, action.label) : change.action} — {area ? areaLabelOf(area.id, area.label) : change.areaId}
                       </li>
                     );
                   })}
@@ -486,7 +578,7 @@ export function Roles() {
                     disabled={saving || mustReload}
                     onClick={() => setReviewing(false)}
                   >
-                    Back to editing
+                    {tr('Retour à l\'édition', 'Back to editing')}
                   </button>
 
                   <button
@@ -495,7 +587,7 @@ export function Roles() {
                     disabled={saving || mustReload}
                     onClick={() => void saveChanges()}
                   >
-                    {saving ? 'Saving…' : 'Confirm changes'}
+                    {saving ? tr('Enregistrement…', 'Saving…') : tr('Confirmer les modifications', 'Confirm changes')}
                   </button>
                 </div>
               </section>
@@ -505,38 +597,38 @@ export function Roles() {
           {!selectedId ? (
             <div className="roles-empty">
               <ShieldCheck size={42} aria-hidden="true" />
-              <p>Select a role to view its permissions.</p>
+              <p>{tr('Sélectionnez un rôle pour afficher ses permissions.', 'Select a role to view its permissions.')}</p>
             </div>
           ) : loading ? (
             <p className="roles-empty" role="status">
-              Loading permissions…
+              {tr('Chargement des permissions…', 'Loading permissions…')}
             </p>
           ) : record ? (
             <>
               {!record.canEdit && (
                 <p className="roles-readonly">
-                  You can view these permissions but cannot change them.
+                  {tr('Vous pouvez consulter ces permissions mais pas les modifier.', 'You can view these permissions but cannot change them.')}
                 </p>
               )}
 
               {record.areas.length === 0 ? (
                 <p className="roles-empty">
-                  No permissions were returned for this role.
+                  {tr('Aucune permission n\'a été renvoyée pour ce rôle.', 'No permissions were returned for this role.')}
                 </p>
               ) : (
                 <div className="roles-table-scroll">
                   <table>
                     <caption className="roles-sr-only">
-                      Permissions for {selectedRole?.label}
+                      {tr('Permissions pour', 'Permissions for')} {selectedRole ? roleLabel(selectedRole.id) : ''}
                     </caption>
 
                     <thead>
                       <tr>
-                        <th scope="col">Area</th>
+                        <th scope="col">{tr('Domaine', 'Area')}</th>
 
                         {record.actions.map(action => (
                           <th scope="col" key={action.code}>
-                            {action.label}
+                            {actionLabelOf(action.code, action.label)}
                           </th>
                         ))}
                       </tr>
@@ -545,7 +637,7 @@ export function Roles() {
                     <tbody>
                       {record.areas.map(area => (
                         <tr key={area.id}>
-                          <th scope="row">{area.label}</th>
+                          <th scope="row">{areaLabelOf(area.id, area.label)}</th>
 
                           {record.actions.map(action => {
                             const permission =
@@ -556,7 +648,7 @@ export function Roles() {
                             if (!permission) {
                               return (
                                 <td key={action.code}>
-                                  <span aria-label="Not applicable">—</span>
+                                  <span aria-label={tr('Sans objet', 'Not applicable')}>—</span>
                                 </td>
                               );
                             }
@@ -595,13 +687,13 @@ export function Roles() {
                                   />
 
                                   {protectedPermission && (
-                                    <span title="Read-only permission">
+                                    <span title={tr('Permission en lecture seule', 'Read-only permission')}>
                                       <LockKeyhole
                                         size={13}
                                         aria-hidden="true"
                                       />
                                       <span className="roles-sr-only">
-                                        Read-only
+                                        {tr('Lecture seule', 'Read-only')}
                                       </span>
                                     </span>
                                   )}
@@ -620,8 +712,8 @@ export function Roles() {
                 <footer className="roles-footer">
                   <span role="status">
                     {dirty
-                      ? `${changes.length} unsaved changes`
-                      : 'No unsaved changes'}
+                      ? `${changes.length} ${tr('modification(s) non enregistrée(s)', 'unsaved changes')}`
+                      : tr('Aucune modification en attente', 'No unsaved changes')}
                   </span>
 
                   <div className="roles-actions">
@@ -630,7 +722,7 @@ export function Roles() {
                       disabled={!dirty || saving}
                       onClick={cancelChanges}
                     >
-                      Cancel
+                      {tr('Annuler', 'Cancel')}
                     </button>
 
                     <button
@@ -647,7 +739,7 @@ export function Roles() {
                         setReviewing(true);
                       }}
                     >
-                      Review changes
+                      {tr('Vérifier les modifications', 'Review changes')}
                     </button>
                   </div>
                 </footer>

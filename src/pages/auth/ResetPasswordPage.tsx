@@ -17,7 +17,7 @@ function readToken(search: string, hash: string) {
 
 export function ResetPasswordPage() {
   const { user } = useAuth();
-  const { t } = useTranslation();
+  const { t, tr } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const token = readToken(location.search, location.hash);
@@ -53,7 +53,7 @@ export function ResetPasswordPage() {
       setError(
         caught instanceof Error
           ? caught.message
-          : 'Unable to reset your password.',
+          : tr('Impossible de réinitialiser votre mot de passe.', 'Unable to reset your password.'),
       );
     } finally {
       setBusy(false);

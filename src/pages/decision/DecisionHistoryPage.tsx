@@ -11,7 +11,7 @@ import '../../styles/decision.css';
 
 /** Requests that already reached a final decision or moved into execution. */
 export function DecisionHistoryPage() {
-  const { t } = useTranslation();
+  const { t, routeLabel } = useTranslation();
   const { user } = useAuth();
   const [page, setPage] = useState(1);
   const history = useData<{ requests: DecisionRow[]; total: number }>(
@@ -58,7 +58,7 @@ export function DecisionHistoryPage() {
                       <td>{row.employerName}</td>
                       <td><StatusChip status={row.status} /></td>
                       <td>{money(row.debtAmount)}</td>
-                      <td>{row.route || t('decision.unassigned')}</td>
+                      <td>{row.route ? routeLabel(row.route) : t('decision.unassigned')}</td>
                       <td>
                         <Link className="page-button" to={`/requests/${row.id}`}>
                           {t('decision.viewRecord')}

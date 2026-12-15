@@ -65,7 +65,7 @@ export function Sidebar({
 }: SidebarProps) {
   const groups = getSidebarGroups(role);
   const allItems = groups.flatMap((group) => group.items);
-  const { t } = useTranslation();
+  const { t, tr } = useTranslation();
   const { openNewRequestModal } = useNewRequestModal();
 
   return (
@@ -150,7 +150,7 @@ export function Sidebar({
                 className="workspace-link"
                 onClick={onLogout}
                 disabled={!onLogout}
-                title={!onLogout ? 'Sign in to enable logout' : undefined}
+                title={!onLogout ? tr('Connectez-vous pour activer la déconnexion', 'Sign in to enable logout') : undefined}
               >
                 <LogOut size={19} aria-hidden="true" />
                 <span>{t('nav.signOut')}</span>

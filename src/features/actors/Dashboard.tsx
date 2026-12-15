@@ -1,4 +1,5 @@
 import { useAuth } from '../../app/AuthContext';
+import { useTranslation } from '../../i18n/I18nContext';
 import { AgentDTDashboard } from './AgentDTDashboard';
 import { CECEADashboard } from './CECEADashboard';
 import { SDCTDashboard } from './SDCTDashboard';
@@ -10,9 +11,10 @@ import { AdminDashboard } from './AdminDashboard';
 
 export function ConnectedDashboard() {
   const { user } = useAuth();
+  const { tr } = useTranslation();
 
   if (!user) {
-    return <p>Loading...</p>;
+    return <p>{tr('Chargement…', 'Loading…')}</p>;
   }
 
   // Route to appropriate dashboard based on role
@@ -35,6 +37,6 @@ export function ConnectedDashboard() {
       return <AdminDashboard />; 
     
     default:
-      return <p>Unknown role</p>;
+      return <p>{tr('Rôle inconnu', 'Unknown role')}</p>;
   }
 }
