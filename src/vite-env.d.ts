@@ -69,5 +69,7 @@ declare module 'lucide-react' {
     icon as ChevronDown,
     icon as Clock,
     icon as Phone,
+    icon as Sun,
+    icon as Moon,
   };
 }

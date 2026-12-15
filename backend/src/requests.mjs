@@ -10,7 +10,7 @@ const closed = ['Approved','Rejected','Active','Completed','Overdue'];
 const maxMoney = 9007199254740991n;
 // Any resubmission or return invalidates every stage record, including the
 // structured decision grounds added in migration 009.
-const resetApprovals = "UPDATE request_approvals SET approved_at=NULL,note=NULL,legal_reference='',assessment='',remission=FALSE,remission_rationale='',decided_action=NULL WHERE request_id=$1";
+const resetApprovals = "UPDATE request_approvals SET approved_at=NULL,note=NULL,legal_reference='',assessment='',remission=FALSE,remission_rationale='',decided_action=NULL,decision_number='',remission_rate_pct=NULL,remission_amount_xaf=NULL,reliquat_amount_xaf=NULL,reliquat_deadline=NULL WHERE request_id=$1";
 function text(value, name, max = 4000, required = true) {
   if (value == null && !required) return '';
   if (typeof value !== 'string' || value.length > max || (required && !value.trim())) fail(400, `${name} is required (maximum ${max} characters).`);
@@ -50,7 +50,65 @@ export async function visible(db,user,id,lock=false) {
   const s=scope(user); const result=await db.query(`SELECT r.* FROM moratorium_requests r WHERE ${s.sql} AND r.id=$${s.args.length+1}${lock?' FOR UPDATE OF r':''}`,[...s.args,id]);
   if(!result.rowCount) fail(404,'Request not found.'); return result.rows[0];
 }
-function summary(r) { return {id:r.id,reference:r.reference,status:r.status,submittedAt:r.submitted_at,createdAt:r.created_at,updatedAt:r.updated_at,version:r.version,employerName:r.employer_name,debtAmount:r.debt_amount_xaf,months:r.proposed_months,processorId:r.processor_id,assignedTo:r.processor_name||null,route:r.route,agentNotes:r.review_note||'',agentRecommendation:r.review_note||'',documentCompleteness:Number(r.document_completeness||0),daysInQueue:Number(r.days_in_queue||0),priority:r.priority||'low',currentPosition:Number(r.current_position||1),totalPositions:Number(r.total_positions||1),isRemissionRequest:r.form?.remissionRequested===true}; }
+function optionalMoney(value, name) {
+  if (value === '' || value == null) return null;
+  if (!/^[0-9]{1,16}$/.test(String(value)) || BigInt(value) < 0n || BigInt(value) > maxMoney) fail(400, `${name} must be a whole XAF amount.`);
+  return String(value);
+}
+function optionalIsoDate(value, name) {
+  if (value === '' || value == null) return null;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value) {
+    fail(400, `${name} must be a valid YYYY-MM-DD date.`);
+  }
+  return value;
+}
+function summary(r) {
+  return {
+    id: r.id,
+    reference: r.reference,
+    status: r.status,
+    submittedAt: r.submitted_at,
+    decidedAt: r.decided_at || null,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+    version: r.version,
+    employerName: r.employer_name,
+    cnpsNumber: r.employer_cnps || null,
+    debtAmount: r.debt_amount_xaf,
+    months: r.proposed_months,
+    processorId: r.processor_id,
+    assignedTo: r.processor_name || null,
+    route: r.route,
+    agentNotes: r.review_note || '',
+    agentRecommendation: r.review_note || '',
+    cpsOpinion: r.has_cps_opinion === true ? 'Provided' : null,
+    ceceaOpinion: r.cecea_opinion || '',
+    sdctEndorsement: r.sdct_endorsement || '',
+    dtValidation: r.dt_validation || '',
+    draftLetter: r.review_note ? 'Draft ready' : null,
+    requiresSignature: r.route === 'Technical' || r.route === 'Centre' || r.route === 'Regional' || r.form?.remissionRequested === true,
+    technicalComplexity: Number(r.debt_amount_xaf || 0) >= 20000000 || (r.proposed_months || 0) > 12 ? 'high' : Number(r.debt_amount_xaf || 0) >= 10000000 || (r.proposed_months || 0) > 6 ? 'medium' : 'low',
+    technicalValidity: r.deposit_confirmed_at && r.has_cps_opinion === true ? 'valid' : r.deposit_confirmed_at || r.has_cps_opinion === true ? 'questionable' : 'invalid',
+    documentCompleteness: Number(r.document_completeness || 0),
+    daysInQueue: Number(r.days_in_queue || 0),
+    priority: r.priority || 'low',
+    currentPosition: Number(r.current_position || 1),
+    totalPositions: Number(r.total_positions || 1),
+    isRemissionRequest: r.form?.remissionRequested === true,
+    approvalChain: Array.isArray(r.approval_chain) ? r.approval_chain : [],
+    remissionGranted: r.dg_remission === true,
+    decisionNumber: r.dg_decision_number || '',
+    legalReference: r.dg_legal_reference || '',
+    remissionRatePct: r.dg_remission_rate ?? null,
+    remissionAmountXaf: r.dg_remission_amount ?? null,
+    reliquatAmountXaf: r.dg_reliquat_amount ?? null,
+    reliquatDeadline: r.dg_reliquat_deadline ?? null,
+    remissionRationale: r.dg_remission_rationale || '',
+    planState: r.plan_state || null,
+    planPrincipal: r.plan_principal || null,
+    totalPaid: r.plan_paid || '0',
+  };
+}
 function role(user,...allowed) { if(!allowed.includes(user.role)) fail(403,'This action is not permitted for your role.'); }
 export async function event(db,r,user,action,next,note='') {
   await db.query('INSERT INTO request_events(id,request_id,actor_id,action,from_status,to_status,note) VALUES($1,$2,$3,$4,$5,$6,$7)',[randomUUID(),r.id,user.id,action,r.status,next,note]);
@@ -69,7 +127,7 @@ export async function detail(db,user,id) {
   const employer=(await db.query('SELECT id,name,cnps_number FROM employers WHERE id=$1',[r.employer_id])).rows[0];
   const documents=(await db.query('SELECT d.id,d.kind,d.file_name AS "fileName",d.mime_type AS "mimeType",octet_length(d.content) AS "sizeBytes",d.uploaded_at AS "uploadedAt",u.display_name AS "uploadedBy" FROM request_documents d JOIN users u ON u.id=d.uploaded_by WHERE d.request_id=$1 AND removed_at IS NULL ORDER BY uploaded_at',[id])).rows;
   const history=(await db.query('SELECT e.*,u.display_name AS "actorName" FROM request_events e JOIN users u ON u.id=e.actor_id WHERE request_id=$1 ORDER BY created_at,id',[id])).rows;
-  const approvals=(await db.query('SELECT a.*,u.display_name AS "displayName" FROM request_approvals a JOIN users u ON u.id=a.user_id WHERE request_id=$1 ORDER BY position',[id])).rows;
+  const approvals=(await db.query('SELECT a.*,a.reliquat_deadline::text AS reliquat_deadline,u.display_name AS "displayName",u.role AS "actorRole" FROM request_approvals a JOIN users u ON u.id=a.user_id WHERE request_id=$1 ORDER BY position',[id])).rows;
   return {...summary(r),form:r.form,receipt:r.submission_receipt,employer,documents,history,approvals,reviewNote:r.review_note,routingBasis:r.routing_basis,deposit:{amount:r.deposit_amount_xaf,reference:r.deposit_reference,confirmedAt:r.deposit_confirmed_at},decidedAt:r.decided_at};
 }
 export async function requestRoute({db,req,res,path,body,send,runTransaction=transaction}) {
@@ -107,19 +165,54 @@ export async function requestRoute({db,req,res,path,body,send,runTransaction=tra
     if(view==='work-queue') where+=" AND r.status='Under review'";
     if(view==='returned') where+=decisionRoles.includes(user.role)?" AND r.status='Under review'":" AND r.status='Action required'";
     if(view==='decision-history') where+=" AND r.status IN('Approved','Rejected','Active','Completed','Overdue')";
+    if(view==='remissions') where+=" AND (r.form->>'remissionRequested'='true' OR EXISTS(SELECT 1 FROM request_approvals a WHERE a.request_id=r.id AND a.remission=TRUE))";
     if(view==='decisions') {
       role(user,...decisionRoles);params.push(user.id);
       where+=` AND r.status='Recommended' AND (SELECT a.user_id FROM request_approvals a WHERE a.request_id=r.id AND a.approved_at IS NULL ORDER BY a.position LIMIT 1)=$${params.length}`;
     }
     const page=Math.max(1,Math.min(100000,Number(url.searchParams.get('page'))||1));if(!Number.isInteger(page)) fail(400,'Invalid page.');
     const total=(await db.query(`SELECT count(*) FROM moratorium_requests r JOIN employers e ON e.id=r.employer_id WHERE ${where}`,params)).rows[0].count;
-    const result=await db.query(`SELECT r.*,e.name AS employer_name,p.display_name processor_name,
+    const result=await db.query(`SELECT r.*,e.name AS employer_name,e.cnps_number AS employer_cnps,p.display_name processor_name,
       LEAST(100,(SELECT COUNT(*)*25 FROM request_documents d WHERE d.request_id=r.id AND d.removed_at IS NULL AND d.kind=ANY($${params.length+1}::text[]))) document_completeness,
       GREATEST(0,EXTRACT(day FROM NOW()-COALESCE(r.submitted_at,r.created_at))::int) days_in_queue,
       CASE WHEN COALESCE(r.submitted_at,r.created_at)<NOW()-INTERVAL '7 days' THEN 'high' WHEN COALESCE(r.submitted_at,r.created_at)<NOW()-INTERVAL '3 days' THEN 'medium' ELSE 'low' END priority,
       COALESCE((SELECT MIN(position) FROM request_approvals a WHERE a.request_id=r.id AND a.approved_at IS NULL),1) current_position,
-      GREATEST((SELECT COUNT(*) FROM request_approvals a WHERE a.request_id=r.id),1) total_positions
-      FROM moratorium_requests r JOIN employers e ON e.id=r.employer_id LEFT JOIN users p ON p.id=r.processor_id WHERE ${where} ORDER BY r.created_at DESC,r.id LIMIT 50 OFFSET $${params.length+2}`,[...params,requiredDocuments,(page-1)*50]);
+      GREATEST((SELECT COUNT(*) FROM request_approvals a WHERE a.request_id=r.id),1) total_positions,
+      COALESCE((SELECT a.note FROM request_approvals a JOIN users u ON u.id=a.user_id WHERE a.request_id=r.id AND u.role='ce_cea' AND a.approved_at IS NOT NULL ORDER BY a.position DESC LIMIT 1),'') cecea_opinion,
+      COALESCE((SELECT a.note FROM request_approvals a JOIN users u ON u.id=a.user_id WHERE a.request_id=r.id AND u.role='s_dct' AND a.approved_at IS NOT NULL ORDER BY a.position DESC LIMIT 1),'') sdct_endorsement,
+      COALESCE((SELECT a.note FROM request_approvals a JOIN users u ON u.id=a.user_id WHERE a.request_id=r.id AND u.role='dt' AND a.approved_at IS NOT NULL ORDER BY a.position DESC LIMIT 1),'') dt_validation,
+      EXISTS(SELECT 1 FROM request_documents d WHERE d.request_id=r.id AND d.removed_at IS NULL AND d.kind='cps_opinion') has_cps_opinion,
+      COALESCE((SELECT json_agg(json_build_object(
+        'position',a.position,
+        'role',u.role,
+        'label',a.label,
+        'actorName',u.display_name,
+        'opinion',COALESCE(a.note,''),
+        'legalReference',COALESCE(a.legal_reference,''),
+        'status',CASE WHEN a.decided_action='reject' THEN 'rejected' WHEN a.approved_at IS NOT NULL THEN 'approved' ELSE 'pending' END
+      ) ORDER BY a.position) FROM request_approvals a JOIN users u ON u.id=a.user_id WHERE a.request_id=r.id),'[]'::json) approval_chain,
+      dg_a.remission AS dg_remission,
+      dg_a.decision_number AS dg_decision_number,
+      dg_a.legal_reference AS dg_legal_reference,
+      dg_a.remission_rate_pct AS dg_remission_rate,
+      dg_a.remission_amount_xaf::text AS dg_remission_amount,
+      dg_a.reliquat_amount_xaf::text AS dg_reliquat_amount,
+      dg_a.reliquat_deadline::text AS dg_reliquat_deadline,
+      dg_a.remission_rationale AS dg_remission_rationale,
+      pp.state AS plan_state,
+      pp.principal_xaf::text AS plan_principal,
+      COALESCE((SELECT sum(o.amount_xaf) FROM observed_payments o WHERE o.plan_id=pp.id AND o.reversed_at IS NULL),0)::text AS plan_paid
+      FROM moratorium_requests r
+      JOIN employers e ON e.id=r.employer_id
+      LEFT JOIN users p ON p.id=r.processor_id
+      LEFT JOIN LATERAL (
+        SELECT a.remission,a.decision_number,a.legal_reference,a.remission_rate_pct,a.remission_amount_xaf,a.reliquat_amount_xaf,a.reliquat_deadline,a.remission_rationale
+        FROM request_approvals a
+        WHERE a.request_id=r.id AND (a.decided_action IS NOT NULL OR a.remission=TRUE)
+        ORDER BY a.position DESC LIMIT 1
+      ) dg_a ON TRUE
+      LEFT JOIN payment_plans pp ON pp.id=r.id
+      WHERE ${where} ORDER BY r.created_at DESC,r.id LIMIT 50 OFFSET $${params.length+2}`,[...params,requiredDocuments,(page-1)*50]);
     const requests=result.rows.map(summary);
     return send(200,{requests,items:requests,total:Number(total),page,pageSize:50});
   }
@@ -234,14 +327,30 @@ export async function requestRoute({db,req,res,path,body,send,runTransaction=tra
       const assessment=text(body.assessment,'Stage assessment',4000,false);
       const remission=body.remission===true;
       const remissionRationale=text(body.remissionRationale,'Remission rationale',4000,remission);
+      let decisionNumber=text(body.decisionNumber,'Decision number',120,false);
+      if(user.role==='dg' && !decisionNumber) {
+        const seq=(await client.query("SELECT nextval('dg_decision_seq') AS n")).rows[0].n;
+        decisionNumber=`DEC-DG-${new Date().getUTCFullYear()}-${String(seq).padStart(3,'0')}`;
+      }
+      let remissionRatePct=null,remissionAmountXaf=null,reliquatAmountXaf=null,reliquatDeadline=null;
+      if(remission) {
+        if(body.remissionRatePct!=='' && body.remissionRatePct!=null) {
+          const parsed=Number(body.remissionRatePct);
+          if(!Number.isInteger(parsed) || parsed<1 || parsed>100) fail(400,'Remission rate must be a whole percentage between 1 and 100.');
+          remissionRatePct=parsed;
+        }
+        remissionAmountXaf=optionalMoney(body.remissionAmountXaf,'Remission amount');
+        reliquatAmountXaf=optionalMoney(body.reliquatAmountXaf,'Reliquat amount');
+        reliquatDeadline=optionalIsoDate(body.reliquatDeadline,'Reliquat payment deadline');
+      }
       if(action==='approve' && !legalReference) fail(400,'Record the legal or delegation reference for this approval.');
       if(remission && user.role!=='dg') fail(403,'Only the General Directorate may record a remission decision.');
       if(action==='reject') {
         next='Rejected';
-        await client.query('UPDATE request_approvals SET note=$1,legal_reference=$2,assessment=$3,decided_action=$4 WHERE request_id=$5 AND position=$6',[note,legalReference,assessment,action,id,step.position]);
+        await client.query('UPDATE request_approvals SET note=$1,legal_reference=$2,assessment=$3,decided_action=$4,decision_number=$5 WHERE request_id=$6 AND position=$7',[note,legalReference,assessment,action,decisionNumber,id,step.position]);
       } else {
         if(!r.deposit_confirmed_at || BigInt(r.deposit_amount_xaf||0)*100n<BigInt(r.debt_amount_xaf)*30n) fail(400,'CPS must confirm a deposit of at least 30% before approval.');
-        await client.query('UPDATE request_approvals SET approved_at=NOW(),note=$1,legal_reference=$2,assessment=$3,remission=$4,remission_rationale=$5,decided_action=$6 WHERE request_id=$7 AND position=$8',[note,legalReference,assessment,remission,remissionRationale,action,id,step.position]);
+        await client.query('UPDATE request_approvals SET approved_at=NOW(),note=$1,legal_reference=$2,assessment=$3,remission=$4,remission_rationale=$5,decided_action=$6,decision_number=$7,remission_rate_pct=$8,remission_amount_xaf=$9,reliquat_amount_xaf=$10,reliquat_deadline=$11 WHERE request_id=$12 AND position=$13',[note,legalReference,assessment,remission,remissionRationale,action,decisionNumber,remissionRatePct,remissionAmountXaf,reliquatAmountXaf,reliquatDeadline,id,step.position]);
         // Tell the next decision actor that the file has reached their stage.
         const nextStep=(await client.query('SELECT a.user_id,a.label FROM request_approvals a WHERE a.request_id=$1 AND a.approved_at IS NULL ORDER BY a.position LIMIT 1',[id])).rows[0];
         if(nextStep) await sendStageNotification(client, id, nextStep.user_id, r.reference, nextStep.label);

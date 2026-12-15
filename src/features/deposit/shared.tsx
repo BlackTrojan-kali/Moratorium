@@ -5,13 +5,20 @@ import {
   type ReactNode,
 } from 'react';
 
+import { useTranslation } from '../../i18n/I18nContext';
 import { DepositError } from './api';
 import type { DepositDocument, Page } from './types';
+
+function activeLang(): 'fr' | 'en' {
+  return typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en' : 'fr';
+}
 
 export const errorText = (error: unknown) =>
   error instanceof Error
     ? error.message
-    : 'The operation could not be completed.';
+    : activeLang() === 'fr'
+      ? 'L\'opération n\'a pas pu être effectuée.'
+      : 'The operation could not be completed.';
 
 export function useLoad<T>(
   key: string,
@@ -92,10 +99,12 @@ export function LoadState({
   error: unknown;
   retry: () => void;
 }) {
+  const { tr } = useTranslation();
+
   if (loading) {
     return (
       <p className="deposit-state" role="status">
-        Loading…
+        {tr('Chargement…', 'Loading…')}
       </p>
     );
   }
@@ -105,7 +114,7 @@ export function LoadState({
   const message =
     error instanceof DepositError &&
     error.status === 404
-      ? 'The requested information was not found.'
+      ? tr('Les informations demandées sont introuvables.', 'The requested information was not found.')
       : errorText(error);
 
   return (
@@ -113,7 +122,7 @@ export function LoadState({
       <p>{message}</p>
 
       <button type="button" onClick={retry}>
-        Try again
+        {tr('Réessayer', 'Try again')}
       </button>
     </div>
   );
@@ -135,15 +144,16 @@ export function Panel({
 }
 
 export function dateTime(value: string | null) {
-  if (!value) return 'Unavailable';
+  const unavailable = activeLang() === 'fr' ? 'Indisponible' : 'Unavailable';
+  if (!value) return unavailable;
 
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    return 'Unavailable';
+    return unavailable;
   }
 
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat(activeLang() === 'fr' ? 'fr-FR' : 'en-GB', {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
@@ -157,23 +167,26 @@ export function money(
     value === null ||
     !/^\d+(\.\d+)?$/.test(value)
   ) {
-    return 'Unavailable';
+    return activeLang() === 'fr' ? 'Indisponible' : 'Unavailable';
   }
 
   const [integer, fraction] = value.split('.');
+  const sep = activeLang() === 'fr' ? '\u202f' : ',';
+  const dec = activeLang() === 'fr' ? ',' : '.';
 
   const grouped = integer.replace(
     /\B(?=(\d{3})+(?!\d))/g,
-    ',',
+    sep,
   );
 
-  return `${grouped}${fraction ? `.${fraction}` : ''} ${currency}`;
+  return `${grouped}${fraction ? `${dec}${fraction}` : ''} ${currency}`;
 }
 
 export function bytes(value: number) {
+  const isFr = activeLang() === 'fr';
   return (
-    new Intl.NumberFormat('en-GB').format(value) +
-    ' bytes'
+    new Intl.NumberFormat(isFr ? 'fr-FR' : 'en-GB').format(value) +
+    (isFr ? ' octets' : ' bytes')
   );
 }
 
@@ -184,21 +197,23 @@ export function Pager<T>({
   result: Page<T>;
   onPage: (page: number) => void;
 }) {
+  const { tr } = useTranslation();
+
   return (
     <nav
       className="deposit-pager"
-      aria-label="Results pages"
+      aria-label={tr('Pages de résultats', 'Results pages')}
     >
       <button
         type="button"
         disabled={result.page <= 1}
         onClick={() => onPage(result.page - 1)}
       >
-        Previous
+        {tr('Précédent', 'Previous')}
       </button>
 
       <span>
-        {result.total} records · Page {result.page}
+        {result.total} {tr('enregistrements', 'records')} · {tr('Page', 'Page')} {result.page}
       </span>
 
       <button
@@ -209,7 +224,7 @@ export function Pager<T>({
         }
         onClick={() => onPage(result.page + 1)}
       >
-        Next
+        {tr('Suivant', 'Next')}
       </button>
     </nav>
   );
@@ -226,10 +241,12 @@ export function DocumentsTable({
   onDownload: (document: DepositDocument) => void;
   onRemove?: (document: DepositDocument) => void;
 }) {
+  const { tr, docKindLabel } = useTranslation();
+
   if (!documents.length) {
     return (
       <p className="deposit-state">
-        No documents found.
+        {tr('Aucun document trouvé.', 'No documents found.')}
       </p>
     );
   }
@@ -238,16 +255,16 @@ export function DocumentsTable({
     <div className="deposit-table-scroll">
       <table>
         <caption className="deposit-sr">
-          Supporting documents
+          {tr('Pièces justificatives', 'Supporting documents')}
         </caption>
 
         <thead>
           <tr>
-            <th>File</th>
-            <th>Category</th>
-            <th>Uploaded</th>
-            <th>Check</th>
-            <th>Actions</th>
+            <th>{tr('Fichier', 'File')}</th>
+            <th>{tr('Catégorie', 'Category')}</th>
+            <th>{tr('Téléversé le', 'Uploaded')}</th>
+            <th>{tr('Vérification', 'Check')}</th>
+            <th>{tr('Actions', 'Actions')}</th>
           </tr>
         </thead>
 
@@ -261,15 +278,24 @@ export function DocumentsTable({
                 </small>
               </td>
 
-              <td>{document.categoryLabel}</td>
+              <td>{document.category ? docKindLabel(document.category) : document.categoryLabel}</td>
 
               <td>
                 {dateTime(document.uploadedAt)}
               </td>
 
               <td>
-                {document.scanState}
-                <small>{document.scanMessage}</small>
+                {document.scanState === 'ready'
+                  ? tr('Vérifié', 'Ready')
+                  : document.scanState}
+                <small>
+                  {document.scanMessage === 'File format checked; malware scanning is not configured.'
+                    ? tr(
+                        'Format vérifié ; l\'analyse antivirus n\'est pas configurée.',
+                        'File format checked; malware scanning is not configured.',
+                      )
+                    : document.scanMessage}
+                </small>
               </td>
 
               <td>
@@ -282,9 +308,9 @@ export function DocumentsTable({
                     onClick={() =>
                       onDownload(document)
                     }
-                    aria-label={`Download ${document.fileName}`}
+                    aria-label={`${tr('Télécharger', 'Download')} ${document.fileName}`}
                   >
-                    Download
+                    {tr('Télécharger', 'Download')}
                   </button>
 
                   {onRemove && (
@@ -296,14 +322,17 @@ export function DocumentsTable({
                       title={
                         document.canRemove
                           ? undefined
-                          : 'Documents can only be removed while the request is a draft or has been returned.'
+                          : tr(
+                              'Les documents ne peuvent être retirés que lorsque la demande est en brouillon ou retournée.',
+                              'Documents can only be removed while the request is a draft or has been returned.',
+                            )
                       }
                       onClick={() =>
                         onRemove(document)
                       }
-                      aria-label={`Remove ${document.fileName}`}
+                      aria-label={`${tr('Retirer', 'Remove')} ${document.fileName}`}
                     >
-                      Remove
+                      {tr('Retirer', 'Remove')}
                     </button>
                   )}
                 </div>

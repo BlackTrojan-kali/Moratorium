@@ -3,24 +3,12 @@ import { Link } from 'react-router-dom';
 import { BellRing, CheckCheck, RefreshCw } from 'lucide-react';
 
 import { useNotifications } from '../../app/NotificationsContext';
-
-function formatWhen(value: string) {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return '';
-
-  return date.toLocaleString(undefined, {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
+import { useTranslation } from '../../i18n/I18nContext';
 
 type Filter = 'all' | 'unread';
 
 export function NotificationsPage() {
+  const { tr, formatDateTime } = useTranslation();
   const {
     items,
     unreadCount,
@@ -41,11 +29,13 @@ export function NotificationsPage() {
   return (
     <div className="page">
       <header className="page-heading">
-        <p className="page-heading-eyebrow">Your workspace</p>
-        <h1>Notifications</h1>
+        <p className="page-heading-eyebrow">{tr('Votre espace', 'Your workspace')}</p>
+        <h1>{tr('Notifications', 'Notifications')}</h1>
         <p>
-          Updates about your requests, deposits and decisions. Opening a
-          notification shows the request it belongs to.
+          {tr(
+            'Mises à jour concernant vos demandes, acomptes et décisions. Ouvrir une notification affiche le dossier associé.',
+            'Updates about your requests, deposits and decisions. Opening a notification shows the request it belongs to.',
+          )}
         </p>
       </header>
 
@@ -56,7 +46,7 @@ export function NotificationsPage() {
           aria-pressed={filter === 'all'}
           onClick={() => setFilter('all')}
         >
-          All ({items.length})
+          {tr('Toutes', 'All')} ({items.length})
         </button>
 
         <button
@@ -65,7 +55,7 @@ export function NotificationsPage() {
           aria-pressed={filter === 'unread'}
           onClick={() => setFilter('unread')}
         >
-          Unread ({unreadCount})
+          {tr('Non lues', 'Unread')} ({unreadCount})
         </button>
 
         <span style={{ flex: 1 }} />
@@ -77,7 +67,7 @@ export function NotificationsPage() {
           disabled={loading}
         >
           <RefreshCw size={15} aria-hidden="true" />
-          <span style={{ marginLeft: 6 }}>Refresh</span>
+          <span style={{ marginLeft: 6 }}>{tr('Actualiser', 'Refresh')}</span>
         </button>
 
         <button
@@ -86,20 +76,22 @@ export function NotificationsPage() {
           onClick={() => void markAllRead()}
           disabled={unreadCount === 0}
         >
-          Mark all as read
+          {tr('Tout marquer comme lu', 'Mark all as read')}
         </button>
       </div>
 
       <section className="page-card" aria-busy={loading}>
         <div className="page-card-heading">
           <h2>
-            {filter === 'unread' ? 'Unread notifications' : 'All notifications'}
+            {filter === 'unread'
+              ? tr('Notifications non lues', 'Unread notifications')
+              : tr('Toutes les notifications', 'All notifications')}
           </h2>
         </div>
 
         {loading && (
           <p className="page-state" role="status">
-            Loading your notifications…
+            {tr('Chargement de vos notifications…', 'Loading your notifications…')}
           </p>
         )}
 
@@ -110,7 +102,7 @@ export function NotificationsPage() {
             </p>
 
             <button type="button" className="page-button" onClick={reload}>
-              Try again
+              {tr('Réessayer', 'Try again')}
             </button>
           </div>
         )}
@@ -119,8 +111,11 @@ export function NotificationsPage() {
           <div className="page-empty">
             <p className="page-state" role="status">
               {filter === 'unread'
-                ? 'You have no unread notifications.'
-                : 'You have no notifications yet. Decisions and assignments will appear here.'}
+                ? tr('Vous n\'avez aucune notification non lue.', 'You have no unread notifications.')
+                : tr(
+                    'Vous n\'avez encore aucune notification. Les décisions et affectations apparaîtront ici.',
+                    'You have no notifications yet. Decisions and assignments will appear here.',
+                  )}
             </p>
 
             {filter === 'unread' && items.length > 0 && (
@@ -129,7 +124,7 @@ export function NotificationsPage() {
                 className="page-button"
                 onClick={() => setFilter('all')}
               >
-                Show all notifications
+                {tr('Afficher toutes les notifications', 'Show all notifications')}
               </button>
             )}
           </div>
@@ -148,16 +143,16 @@ export function NotificationsPage() {
 
                 <div className="page-row-copy">
                   <strong>
-                    {item.title ?? 'Request update'}
+                    {item.title ?? tr('Mise à jour du dossier', 'Request update')}
                     {!item.readAt && (
-                      <span className="page-badge">New</span>
+                      <span className="page-badge">{tr('Nouveau', 'New')}</span>
                     )}
                   </strong>
 
                   <span>{item.message}</span>
 
                   <span className="notification-time">
-                    {formatWhen(item.createdAt)}
+                    {formatDateTime(item.createdAt)}
                   </span>
                 </div>
 
@@ -168,7 +163,7 @@ export function NotificationsPage() {
                       to={`/requests/${item.requestId}`}
                       onClick={() => void markRead(item.id)}
                     >
-                      Open
+                      {tr('Ouvrir', 'Open')}
                     </Link>
                   )}
 
@@ -179,7 +174,7 @@ export function NotificationsPage() {
                       onClick={() => void markRead(item.id)}
                     >
                       <CheckCheck size={15} aria-hidden="true" />
-                      <span style={{ marginLeft: 6 }}>Mark read</span>
+                      <span style={{ marginLeft: 6 }}>{tr('Marquer comme lu', 'Mark read')}</span>
                     </button>
                   )}
                 </div>

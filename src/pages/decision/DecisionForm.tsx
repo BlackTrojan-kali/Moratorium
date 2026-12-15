@@ -4,7 +4,9 @@ import { useTranslation } from '../../i18n/I18nContext';
 import type { RequestFile } from '../../features/requests/requestTypes';
 import type { StageConfig } from './stages';
 import { useDecision } from './useDecision';
+import { CNPS_LEGAL_TEXTS } from '../dg/dgShared';
 import '../../styles/decision.css';
+import '../../styles/dg.css';
 
 const LOCKED = ['Approved', 'Rejected', 'Active', 'Completed', 'Overdue'];
 
@@ -17,7 +19,7 @@ const LOCKED = ['Approved', 'Rejected', 'Active', 'Completed', 'Overdue'];
  * edit comes back as HTTP 409 instead of overwriting someone else.
  */
 export function DecisionForm({ request, stage, onReload }: { request: RequestFile; stage: StageConfig; onReload: () => void }) {
-  const { t } = useTranslation();
+  const { t, tr } = useTranslation();
   const { user } = useAuth();
   const [note, setNote] = useState('');
   const [legalReference, setLegalReference] = useState('');
@@ -87,6 +89,21 @@ export function DecisionForm({ request, stage, onReload }: { request: RequestFil
 
       <label className="decision-field">
         <span>{t('decision.legalReference')}</span>
+        <div className="dg-legal-chips" role="group" aria-label={tr('Textes réglementaires CNPS', 'CNPS regulatory texts')}>
+          {CNPS_LEGAL_TEXTS.map(item => (
+            <button
+              key={item.code}
+              type="button"
+              className={`dg-legal-chip ${legalReference.includes(item.fullText) ? 'is-used' : ''}`}
+              onClick={() => setLegalReference(current =>
+                !current.trim() ? item.fullText : current.includes(item.fullText) ? current : `${current} ; ${item.fullText}`
+              )}
+              title={item.fullText}
+            >
+              + {item.shortLabel}
+            </button>
+          ))}
+        </div>
         <input
           value={legalReference}
           onChange={event => setLegalReference(event.target.value)}

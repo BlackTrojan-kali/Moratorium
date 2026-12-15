@@ -4,6 +4,7 @@ import { Eye, EyeOff } from 'lucide-react';
 
 import { useTranslation } from '../../i18n/I18nContext';
 import { LanguageSwitch } from '../../i18n/LanguageSwitch';
+import { ThemeToggle } from '../../components/ThemeToggle';
 
 import '../../styles/auth-flows.css';
 
@@ -45,6 +46,7 @@ export function AuthLayout({
 
           <span className="auth-topbar-actions">
             <LanguageSwitch />
+            <ThemeToggle />
 
             <Link className="auth-back" to="/">
               {t('account.backHome')}

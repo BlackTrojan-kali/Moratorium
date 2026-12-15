@@ -15,14 +15,14 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --sifor-bg: #141c18;
-  --sifor-surface: #1e2922;
-  --sifor-soft: #26352c;
-  --sifor-border: #3c4e42;
-  --sifor-text: #edf5ef;
-  --sifor-muted: #b0c2b5;
-  --sifor-accent: #8bd4aa;
-  --sifor-selected: #2d4737;
+  --sifor-bg: #111915;
+  --sifor-surface: #19241e;
+  --sifor-soft: #1d2a22;
+  --sifor-border: #2f4236;
+  --sifor-text: #eef6f0;
+  --sifor-muted: #abc0b3;
+  --sifor-accent: #7be3aa;
+  --sifor-selected: #213d2e;
 }
 
 /* Shared application shell */
@@ -53,6 +53,7 @@ html[data-theme] .workspace-link {
   color: var(--sifor-text);
 }
 
+html[data-theme] .workspace-link.is-active,
 html[data-theme] .workspace-link.active {
   background: var(--sifor-selected);
   color: var(--sifor-accent);

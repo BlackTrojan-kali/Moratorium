@@ -7,7 +7,7 @@ const grants={
  ce_cea:{deposits:['view'],requests:['view','decide'],documents:['view'],payments:['view','activate'],notifications:['view','edit'],settings:['view','edit']},
  s_dct:{deposits:['view'],requests:['view','decide'],documents:['view'],payments:['view','activate'],notifications:['view','edit'],settings:['view','edit']},
  dt:{deposits:['view'],requests:['view','decide'],documents:['view'],payments:['view','activate'],notifications:['view','edit'],settings:['view','edit']},
- dg:{deposits:['view'],requests:['view','decide'],documents:['view'],payments:['view','activate'],notifications:['view','edit'],settings:['view','edit']},
+ dg:{deposits:['view'],requests:['view','decide'],documents:['view'],payments:['view','activate'],reports:['view','export'],notifications:['view','edit'],settings:['view','edit']},
  cps:{requests:['view'],documents:['view','create'],deposits:['view','verify'],payments:['view','create','edit','reconcile','follow-up'],reports:['view','export'],notifications:['view','edit'],settings:['view','edit']},
  administrator:{deposits:['view'],requests:['view','assign'],documents:['view'],users:['view','edit'],centres:['view','create','edit'],roles:['view'],payments:['view'],reports:['view','export'],audit:['view'],configuration:['view','edit'],notifications:['view','edit'],settings:['view','edit']},
 };

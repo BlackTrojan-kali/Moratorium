@@ -6,7 +6,7 @@ export type RequestFile = RequestListItem & {
  form:RequestForm;employer:{id:string;name:string;cnps_number:string};
  documents:{id:string;kind:string;fileName:string;sizeBytes:number;uploadedAt:string}[];
  history:{id:string;actorName:string;action:string;from_status:string;to_status:string;note:string;created_at:string}[];
- approvals:{position:number;user_id:string;label:string;displayName:string;approved_at:string|null;note:string|null;legal_reference:string;assessment:string;remission:boolean;remission_rationale:string;decided_action:'approve'|'reject'|null}[];
+ approvals:{position:number;user_id:string;label:string;displayName:string;actorRole?:string;approved_at:string|null;note:string|null;legal_reference:string;assessment:string;remission:boolean;remission_rationale:string;decided_action:'approve'|'reject'|null;decision_number?:string;remission_rate_pct?:number|null;remission_amount_xaf?:string|null;reliquat_amount_xaf?:string|null;reliquat_deadline?:string|null}[];
  reviewNote:string|null;routingBasis:string|null;deposit:{amount:string|null;reference:string|null;confirmedAt:string|null};decidedAt:string|null;
 };
 export const blankForm: RequestForm={contactName:'',contactEmail:'',address:'',reason:'',debtAmount:null,months:null,remissionRequested:false,remissionReason:'',declaration:false};

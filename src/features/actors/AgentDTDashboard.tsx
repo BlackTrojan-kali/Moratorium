@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../app/AuthContext';
+import { useTranslation } from '../../i18n/I18nContext';
+import { StatusChip } from '../../components/ui/StatusChip';
 import { DashboardLayout } from '../dashboard/DashboardLayout';
-import { Load, useData, useWrite } from './common';
+import { Load, useData } from './common';
 import type { Metric } from '../../types/domain';
 import { api } from '../../app/api';
 
@@ -21,6 +23,7 @@ type ProcessingRequest = {
   employerName: string;
   status: string;
   submittedAt: string;
+  processorId: string | null;
   assignedTo: string | null;
   documentCompleteness: number;
   priority: 'high' | 'medium' | 'low';
@@ -30,60 +33,73 @@ type ProcessingRequest = {
 
 export function AgentDTDashboard() {
   const { user } = useAuth();
+  const { tr, priorityLabel } = useTranslation();
   const metrics = useData<ProcessingMetrics>('/dashboard?role=agent_dt');
   const queue = useData<{ requests: ProcessingRequest[]; total: number }>('/requests?view=work-queue');
   const [selectedRequest, setSelectedRequest] = useState<ProcessingRequest | null>(null);
   const [claimError, setClaimError] = useState('');
 
   const unavailableMetrics: Metric[] = [
-    { label: 'Assigned to me', value: null, hint: 'Data unavailable' },
-    { label: 'Unassigned', value: null, hint: 'Data unavailable' },
-    { label: 'Awaiting employer', value: null, hint: 'Data unavailable' },
-    { label: 'Over 7 days', value: null, hint: 'Data unavailable' },
+    { label: tr('Assignés à moi', 'Assigned to me'), value: null, hint: tr('Données indisponibles', 'Data unavailable') },
+    { label: tr('Non assignés', 'Unassigned'), value: null, hint: tr('Données indisponibles', 'Data unavailable') },
+    { label: tr('En attente employeur', 'Awaiting employer'), value: null, hint: tr('Données indisponibles', 'Data unavailable') },
+    { label: tr('Plus de 7 jours', 'Over 7 days'), value: null, hint: tr('Données indisponibles', 'Data unavailable') },
   ];
 
-  const dashboardMetrics: Metric[] = metrics.data ? [
-    { label: 'Assigned to me', value: metrics.data.assignedToMe.toString(), hint: 'Requests requiring your review' },
-    { label: 'Unassigned', value: metrics.data.unassigned.toString(), hint: 'Requests not yet assigned' },
-    { label: 'Awaiting employer', value: metrics.data.awaitingEmployer.toString(), hint: 'Waiting for employer response' },
-    { label: 'Over 7 days', value: metrics.data.over7Days.toString(), hint: 'Requests needing attention', tone: (metrics.data.over7Days > 5 ? 'red' : 'amber') as 'red' | 'amber' },
-  ] : unavailableMetrics;
+  const dashboardMetrics: Metric[] = metrics.data
+    ? [
+        { label: tr('Assignés à moi', 'Assigned to me'), value: metrics.data.assignedToMe.toString(), hint: tr('Dossiers à instruire', 'Requests requiring your review') },
+        { label: tr('Non assignés', 'Unassigned'), value: metrics.data.unassigned.toString(), hint: tr('Dossiers disponibles dans la file', 'Requests not yet assigned') },
+        { label: tr('En attente employeur', 'Awaiting employer'), value: metrics.data.awaitingEmployer.toString(), hint: tr('Compléments demandés', 'Waiting for employer response') },
+        {
+          label: tr('Plus de 7 jours', 'Over 7 days'),
+          value: metrics.data.over7Days.toString(),
+          hint: tr('Dossiers prioritaires à traiter', 'Requests needing attention'),
+          tone: (metrics.data.over7Days > 5 ? 'red' : 'amber') as 'red' | 'amber',
+        },
+      ]
+    : unavailableMetrics;
 
   const handleClaimRequest = async (requestId: string) => {
     try {
-      const request = queue.data?.requests.find(item => item.id === requestId);
+      const request = queue.data?.requests.find((item) => item.id === requestId);
       if (!request) return;
       await api(`/requests/${requestId}/claim`, { version: request.version });
       queue.reload();
+      metrics.reload();
       setClaimError('');
-    } catch (error) {
-      setClaimError('Failed to claim request. Please try again.');
+    } catch {
+      setClaimError(tr('Impossible de prendre en charge ce dossier. Veuillez réessayer.', 'Failed to claim request. Please try again.'));
     }
   };
 
   const handleReleaseRequest = async (requestId: string) => {
     try {
-      const request = queue.data?.requests.find(item => item.id === requestId);
+      const request = queue.data?.requests.find((item) => item.id === requestId);
       if (!request) return;
       await api(`/requests/${requestId}/release`, { version: request.version });
       queue.reload();
+      metrics.reload();
       setClaimError('');
-    } catch (error) {
-      setClaimError('Failed to release request. Please try again.');
+    } catch {
+      setClaimError(tr('Impossible de libérer ce dossier. Veuillez réessayer.', 'Failed to release request. Please try again.'));
     }
   };
 
   return (
     <DashboardLayout
       eyebrow="AGENT (DT)"
-      title="Processing work queue"
-      description="Review assigned moratorium files, check completeness, and prepare recommendations."
+      title={tr('File de traitement', 'Processing work queue')}
+      description={tr(
+        'Instruisez les dossiers assignés, vérifiez la complétude documentaire et préparez vos recommandations.',
+        'Review assigned moratorium files, check completeness, and prepare recommendations.',
+      )}
       action={
         <Link
           className="page-icon-button"
           to="/assignments"
-          aria-label="View all assignments"
-          title="View all assignments"
+          aria-label={tr('Voir tous mes dossiers', 'View all assignments')}
+          title={tr('Voir tous mes dossiers', 'View all assignments')}
         >
           <ArrowRight size={18} aria-hidden="true" />
         </Link>
@@ -95,9 +111,9 @@ export function AgentDTDashboard() {
       <div className="dashboard-grid">
         <section className="panel">
           <div className="panel-header">
-            <h2>Processing queue</h2>
+            <h2>{tr('File d’instruction', 'Processing queue')}</h2>
             <div className="panel-actions">
-              <button onClick={queue.reload}>Refresh</button>
+              <button type="button" onClick={queue.reload}>{tr('Actualiser', 'Refresh')}</button>
             </div>
           </div>
 
@@ -105,20 +121,20 @@ export function AgentDTDashboard() {
           {queue.data && (
             <>
               <div className="queue-summary">
-                <p>Total requests: <strong>{queue.data.total}</strong></p>
+                <p>{tr('Total des dossiers :', 'Total requests:')} <strong>{queue.data.total}</strong></p>
               </div>
 
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Reference</th>
-                    <th>Employer</th>
-                    <th>Status</th>
-                    <th>Assigned to</th>
-                    <th>Documents</th>
-                    <th>Priority</th>
-                    <th>Days in queue</th>
-                    <th>Actions</th>
+                    <th>{tr('Référence', 'Reference')}</th>
+                    <th>{tr('Employeur', 'Employer')}</th>
+                    <th>{tr('Statut', 'Status')}</th>
+                    <th>{tr('Assigné à', 'Assigned to')}</th>
+                    <th>{tr('Pièces', 'Documents')}</th>
+                    <th>{tr('Priorité', 'Priority')}</th>
+                    <th>{tr('Délai', 'Days in queue')}</th>
+                    <th>{tr('Actions', 'Actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -128,39 +144,40 @@ export function AgentDTDashboard() {
                         <Link to={`/requests/${request.id}`}>{request.reference}</Link>
                       </td>
                       <td>{request.employerName}</td>
-                      <td>{request.status}</td>
-                      <td>{request.assignedTo || 'Unassigned'}</td>
+                      <td><StatusChip status={request.status} /></td>
+                      <td>{request.assignedTo || tr('Non assigné', 'Unassigned')}</td>
                       <td>
                         <div className="completeness-indicator">
-                          <div 
-                            className="completeness-bar" 
-                            style={{ width: `${request.documentCompleteness}%` }}
-                          />
+                          <div className="completeness-bar">
+                            <div style={{ width: `${request.documentCompleteness}%` }} />
+                          </div>
                           <span>{request.documentCompleteness}%</span>
                         </div>
                       </td>
                       <td>
                         <span className={`priority-badge ${request.priority}`}>
-                          {request.priority}
+                          {priorityLabel(request.priority)}
                         </span>
                       </td>
                       <td className={request.daysInQueue > 7 ? 'overdue' : ''}>
-                        {request.daysInQueue} days
+                        {tr(`${request.daysInQueue} j`, `${request.daysInQueue} days`)}
                       </td>
                       <td>
-                        {request.assignedTo === user?.id ? (
-                          <button 
+                        {request.processorId === user?.id ? (
+                          <button
+                            type="button"
                             onClick={() => handleReleaseRequest(request.id)}
                             className="secondary-button"
                           >
-                            Release
+                            {tr('Libérer', 'Release')}
                           </button>
                         ) : (
-                          <button 
+                          <button
+                            type="button"
                             onClick={() => handleClaimRequest(request.id)}
                             className="primary-button"
                           >
-                            Claim
+                            {tr('Prendre', 'Claim')}
                           </button>
                         )}
                       </td>
@@ -170,7 +187,9 @@ export function AgentDTDashboard() {
               </table>
 
               {!queue.data.requests.length && (
-                <p className="empty-state">No requests in the processing queue.</p>
+                <p className="empty-state">
+                  {tr('Aucun dossier dans la file de traitement.', 'No requests in the processing queue.')}
+                </p>
               )}
             </>
           )}
@@ -178,34 +197,34 @@ export function AgentDTDashboard() {
 
         <section className="panel">
           <div className="panel-header">
-            <h2>Workload summary</h2>
+            <h2>{tr('Synthèse de charge', 'Workload summary')}</h2>
           </div>
 
           <Load state={metrics} />
           {metrics.data && (
             <div className="workload-stats">
               <div className="stat-card">
-                <h3>My assignments</h3>
+                <h3>{tr('Mes dossiers', 'My assignments')}</h3>
                 <p className="stat-value">{metrics.data.assignedToMe}</p>
-                <p className="stat-label">Active requests</p>
+                <p className="stat-label">{tr('Dossiers actifs', 'Active requests')}</p>
               </div>
 
               <div className="stat-card">
-                <h3>Average processing time</h3>
+                <h3>{tr('Temps moyen', 'Average processing time')}</h3>
                 <p className="stat-value">{metrics.data.averageProcessingTime}</p>
-                <p className="stat-label">Per request</p>
+                <p className="stat-label">{tr('Par dossier', 'Per request')}</p>
               </div>
 
               <div className="stat-card">
-                <h3>Needs attention</h3>
+                <h3>{tr('À surveiller', 'Needs attention')}</h3>
                 <p className="stat-value">{metrics.data.over7Days}</p>
-                <p className="stat-label">Over 7 days</p>
+                <p className="stat-label">{tr('Plus de 7 jours', 'Over 7 days')}</p>
               </div>
 
               <div className="stat-card">
-                <h3>Unassigned</h3>
+                <h3>{tr('Non assignés', 'Unassigned')}</h3>
                 <p className="stat-value">{metrics.data.unassigned}</p>
-                <p className="stat-label">Available to claim</p>
+                <p className="stat-label">{tr('À prendre en charge', 'Available to claim')}</p>
               </div>
             </div>
           )}
@@ -215,16 +234,16 @@ export function AgentDTDashboard() {
       {selectedRequest && (
         <section className="panel">
           <div className="panel-header">
-            <h2>Request details: {selectedRequest.reference}</h2>
-            <button onClick={() => setSelectedRequest(null)}>Close</button>
+            <h2>{tr('Détails du dossier :', 'Request details:')} {selectedRequest.reference}</h2>
+            <button type="button" onClick={() => setSelectedRequest(null)}>{tr('Fermer', 'Close')}</button>
           </div>
           <div className="request-preview">
-            <p><strong>Employer:</strong> {selectedRequest.employerName}</p>
-            <p><strong>Status:</strong> {selectedRequest.status}</p>
-            <p><strong>Document completeness:</strong> {selectedRequest.documentCompleteness}%</p>
-            <p><strong>Days in queue:</strong> {selectedRequest.daysInQueue}</p>
+            <p><strong>{tr('Employeur :', 'Employer:')}</strong> {selectedRequest.employerName}</p>
+            <p><strong>{tr('Statut :', 'Status:')}</strong> <StatusChip status={selectedRequest.status} /></p>
+            <p><strong>{tr('Complétude :', 'Document completeness:')}</strong> {selectedRequest.documentCompleteness}%</p>
+            <p><strong>{tr('Jours en file :', 'Days in queue:')}</strong> {selectedRequest.daysInQueue}</p>
             <Link to={`/requests/${selectedRequest.id}`} className="primary-button">
-              Open full request
+              {tr('Ouvrir le dossier complet', 'Open full request')}
             </Link>
           </div>
         </section>

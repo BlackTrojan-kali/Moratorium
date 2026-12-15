@@ -18,7 +18,7 @@ export function safeNext(value: string | null) {
 
 export function LoginPage() {
   const { user, login, error: connectionError } = useAuth();
-  const { t } = useTranslation();
+  const { t, tr } = useTranslation();
   const location = useLocation();
   const params = new URLSearchParams(location.search);
   const next = safeNext(params.get('next'));
@@ -44,7 +44,7 @@ export function LoginPage() {
       setError(
         caught instanceof Error
           ? caught.message
-          : 'Unable to sign in.',
+          : tr('Impossible de vous connecter.', 'Unable to sign in.'),
       );
     } finally {
       setBusy(false);

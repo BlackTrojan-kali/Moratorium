@@ -6,6 +6,7 @@ import {
   DataTable,
   type TableColumn,
 } from '../../components/ui/DataTable';
+import { useTranslation } from '../../i18n/I18nContext';
 import type { DocumentListItem } from '../../types/domain';
 
 interface DocumentsProps {
@@ -14,64 +15,51 @@ interface DocumentsProps {
   error?: string | null;
 }
 
-function formatDate(value: string | null): string {
-  if (!value) return '—';
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return 'Unavailable';
-
-  return new Intl.DateTimeFormat('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(date);
-}
-
-function formatSize(bytes: number | null): string {
+function formatSize(bytes: number | null, tr: (fr: string, en: string) => string): string {
   if (bytes === null || !Number.isFinite(bytes) || bytes < 0) {
     return '—';
   }
 
-  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024) return `${bytes} ${tr('o', 'B')}`;
 
   if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KiB`;
+    return `${(bytes / 1024).toFixed(1)} ${tr('Kio', 'KiB')}`;
   }
 
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} ${tr('Mio', 'MiB')}`;
 }
-
-const columns: TableColumn<DocumentListItem>[] = [
-  {
-    id: 'fileName',
-    label: 'Document',
-    render: (document) => <a href={downloadUrl(document.id)}>{document.fileName}</a>,
-  },
-  {
-    id: 'requestReference',
-    label: 'Request reference',
-    render: (document) => document.requestReference ?? '—',
-  },
-  {
-    id: 'uploadedAt',
-    label: 'Uploaded on',
-    render: (document) => formatDate(document.uploadedAt),
-  },
-  {
-    id: 'sizeBytes',
-    label: 'File size',
-    render: (document) => formatSize(document.sizeBytes),
-  },
-];
 
 export function Documents({
   documents,
   loading = false,
   error = null,
 }: DocumentsProps) {
+  const { tr, formatDate } = useTranslation();
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
+
+  const columns: TableColumn<DocumentListItem>[] = [
+    {
+      id: 'fileName',
+      label: tr('Document', 'Document'),
+      render: (document) => <a href={downloadUrl(document.id)}>{document.fileName}</a>,
+    },
+    {
+      id: 'requestReference',
+      label: tr('Référence de demande', 'Request reference'),
+      render: (document) => document.requestReference ?? '—',
+    },
+    {
+      id: 'uploadedAt',
+      label: tr('Téléversé le', 'Uploaded on'),
+      render: (document) => formatDate(document.uploadedAt),
+    },
+    {
+      id: 'sizeBytes',
+      label: tr('Taille du fichier', 'File size'),
+      render: (document) => formatSize(document.sizeBytes, tr),
+    },
+  ];
 
   const filteredDocuments = documents?.filter((document) => {
     return (
@@ -86,23 +74,26 @@ export function Documents({
   return (
     <div className="dashboard-view">
       <PageHeader
-        eyebrow="Employer portal"
-        title="Documents"
-        description="Find documents associated with your moratorium requests."
+        eyebrow={tr('Portail employeur', 'Employer portal')}
+        title={tr('Documents', 'Documents')}
+        description={tr(
+          'Retrouvez les pièces justificatives associées à vos demandes de moratoire.',
+          'Find documents associated with your moratorium requests.',
+        )}
       />
 
       <section
         className="request-filters"
-        aria-label="Filter documents"
+        aria-label={tr('Filtrer les documents', 'Filter documents')}
       >
         <label>
-          <span>Search by filename or request reference</span>
+          <span>{tr('Rechercher par nom de fichier ou référence', 'Search by filename or request reference')}</span>
 
           <input
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search documents"
+            placeholder={tr('Rechercher un document', 'Search documents')}
             disabled={!dataAvailable}
           />
         </label>
@@ -113,20 +104,20 @@ export function Documents({
           onClick={() => setSearch('')}
           disabled={!search}
         >
-          Clear search
+          {tr('Effacer la recherche', 'Clear search')}
         </button>
       </section>
 
       <DataTable
-        title="Your documents"
+        title={tr('Vos documents', 'Your documents')}
         rows={filteredDocuments}
         columns={columns}
         loading={loading}
         error={error}
         emptyMessage={
           query
-            ? 'No documents match your search.'
-            : 'No documents found.'
+            ? tr('Aucun document ne correspond à votre recherche.', 'No documents match your search.')
+            : tr('Aucun document trouvé.', 'No documents found.')
         }
       />
     </div>

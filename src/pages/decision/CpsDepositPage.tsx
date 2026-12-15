@@ -14,7 +14,7 @@ import '../../styles/decision.css';
  * and by `POST /requests/:id/confirm-deposit`.
  */
 export function CpsDepositPage() {
-  const { t } = useTranslation();
+  const { t, formatDate } = useTranslation();
   const { user } = useAuth();
   const [selected, setSelected] = useState<string | null>(null);
   const queue = useData<{ items: DepositRow[] }>('/dashboard?view=deposits');
@@ -70,7 +70,7 @@ export function CpsDepositPage() {
                       <td>{row.reference}</td>
                       <td>{row.employerName}</td>
                       <td>{money(row.depositAmount)}</td>
-                      <td>{new Date(row.submittedAt).toLocaleDateString()}</td>
+                      <td>{formatDate(row.submittedAt)}</td>
                       <td>
                         <button
                           type="button"

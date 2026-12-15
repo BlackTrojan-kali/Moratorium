@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 
 /** Ordered migrations. Add new files at the end; applied versions are recorded in schema_migrations. */
-export const migrationFiles = [[1, '001_initial.sql'], [2, '002_auth.sql'], [3, '003_requests.sql'], [4, '004_deposits.sql'], [5, '005_actor_features.sql'], [7, '007_optional_employer_cnps.sql'], [8, '008_purge_legacy_actors.sql'], [9, '009_stage_decisions.sql']];
+export const migrationFiles = [[1, '001_initial.sql'], [2, '002_auth.sql'], [3, '003_requests.sql'], [4, '004_deposits.sql'], [5, '005_actor_features.sql'], [7, '007_optional_employer_cnps.sql'], [8, '008_purge_legacy_actors.sql'], [9, '009_stage_decisions.sql'], [10, '010_dg_remission_decision.sql']];
 
 export async function migrate(db) {
   const client = await db.connect();

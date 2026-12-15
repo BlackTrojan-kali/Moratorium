@@ -1,0 +1,1298 @@
+/* ==========================================================================
+   Theme Toggle button & Complete CNPS Dark Forest Theme (WCAG AA contrast)
+   ========================================================================== */
+
+/* --- Theme toggle button (shared across workspace & public headers) ------- */
+
+.theme-toggle {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border: 1px solid var(--sifor-border, #dfe8e2);
+  border-radius: 50%;
+  background: var(--sifor-surface, #ffffff);
+  color: var(--sifor-accent, #14583d);
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+
+.theme-toggle:hover {
+  background: var(--sifor-selected, #e3f1e8);
+  border-color: var(--sifor-accent, #14583d);
+}
+
+.theme-toggle:active {
+  transform: scale(0.95);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--sifor-accent, #14583d);
+  outline-offset: 2px;
+}
+
+.landing-summary-year {
+  font-size: 10px;
+  color: var(--sifor-accent, #14583d);
+  font-weight: 800;
+}
+
+/* --- Dark mode palette tokens --------------------------------------------- */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --sifor-bg: #111915;
+  --sifor-surface: #19241e;
+  --sifor-surface-elevated: #212f27;
+  --sifor-soft: #1d2a22;
+  --sifor-border: #2f4236;
+  --sifor-border-strong: #41594b;
+  --sifor-text: #eef6f0;
+  --sifor-muted: #abc0b3;
+  --sifor-accent: #7be3aa;
+  --sifor-accent-solid: #1e7a52;
+  --sifor-accent-solid-hover: #259162;
+  --sifor-selected: #213d2e;
+
+  --sifor-success-bg: #153626;
+  --sifor-success-border: #286647;
+  --sifor-success-text: #86efac;
+
+  --sifor-warning-bg: #362912;
+  --sifor-warning-border: #6e501b;
+  --sifor-warning-text: #fcd34d;
+
+  --sifor-danger-bg: #3b1919;
+  --sifor-danger-border: #7f2d2d;
+  --sifor-danger-text: #fca5a5;
+
+  --sifor-info-bg: #152b42;
+  --sifor-info-border: #2a537d;
+  --sifor-info-text: #93c5fd;
+
+  /* Global legacy tokens used by global.css, actors.css, payment-schedule.css */
+  --border: var(--sifor-border);
+  --border-color: var(--sifor-border);
+  --muted: var(--sifor-muted);
+  --surface: var(--sifor-surface-elevated);
+  --blue: #60a5fa;
+  --green: #4ade80;
+  --navy: #14583d;
+
+  color: var(--sifor-text);
+  background: var(--sifor-bg);
+}
+
+/* --- Base elements & native controls -------------------------------------- */
+
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+  background: var(--sifor-bg);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] a {
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] option {
+  background-color: var(--sifor-surface);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: var(--sifor-muted);
+  opacity: 0.85;
+}
+
+html[data-theme="dark"] input:-webkit-autofill,
+html[data-theme="dark"] input:-webkit-autofill:hover,
+html[data-theme="dark"] input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--sifor-text);
+  -webkit-box-shadow: 0 0 0 1000px var(--sifor-surface-elevated) inset;
+  box-shadow: 0 0 0 1000px var(--sifor-surface-elevated) inset;
+  caret-color: var(--sifor-text);
+}
+
+html[data-theme="dark"] code {
+  background: var(--sifor-surface-elevated);
+  color: var(--sifor-accent);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* --- Workspace shell, sidebar & header (workspace.css) -------------------- */
+
+html[data-theme="dark"] .workspace-shell {
+  --workspace-green: var(--sifor-accent);
+  --workspace-muted: var(--sifor-muted);
+  background: var(--sifor-bg);
+  border-color: var(--sifor-border);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .workspace-sidebar {
+  background: var(--sifor-soft);
+  border-right: 1px solid var(--sifor-border);
+}
+
+html[data-theme="dark"] .workspace-brand strong {
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .workspace-brand img {
+  border-radius: 8px;
+}
+
+html[data-theme="dark"] .sidebar-close {
+  background: var(--sifor-surface);
+  border-color: var(--sifor-border);
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .sidebar-close:hover {
+  background: var(--sifor-selected);
+}
+
+html[data-theme="dark"] .navigation-group h2 {
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .navigation-group h2::after {
+  background: var(--sifor-border);
+}
+
+html[data-theme="dark"] .workspace-link {
+  color: #d5e4da;
+}
+
+html[data-theme="dark"] .workspace-link:hover:not(:disabled) {
+  background: var(--sifor-surface-elevated);
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .workspace-link.is-active,
+html[data-theme="dark"] .workspace-link.active {
+  background: var(--sifor-selected);
+  color: var(--sifor-accent);
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .workspace-link.is-active::before {
+  background: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .workspace-header {
+  background: var(--sifor-surface);
+  border-bottom: 1px solid var(--sifor-border);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .workspace-icon-button {
+  background: var(--sifor-surface-elevated);
+  border: 1px solid var(--sifor-border);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .workspace-icon-button:hover {
+  background: var(--sifor-selected);
+  border-color: var(--sifor-accent);
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .workspace-badge {
+  border-color: var(--sifor-surface);
+}
+
+html[data-theme="dark"] .workspace-account {
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .workspace-account:hover {
+  background: var(--sifor-surface-elevated);
+}
+
+html[data-theme="dark"] .workspace-avatar {
+  background: var(--sifor-selected);
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .workspace-preview {
+  border-bottom-color: var(--sifor-border);
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .workspace-preview select {
+  background: var(--sifor-surface-elevated);
+  border-color: var(--sifor-border-strong);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .theme-toggle {
+  background: var(--sifor-surface-elevated);
+  border-color: var(--sifor-border);
+  color: #fde68a;
+}
+
+html[data-theme="dark"] .theme-toggle:hover {
+  background: var(--sifor-selected);
+  border-color: var(--sifor-accent);
+  color: #fef08a;
+}
+
+/* --- Global panels, tables, metrics, buttons & forms (global.css) --------- */
+
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .metric-card,
+html[data-theme="dark"] .dashboard-view .panel,
+html[data-theme="dark"] .dashboard-metric {
+  background: var(--sifor-surface);
+  border-color: var(--sifor-border);
+  color: var(--sifor-text);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+}
+
+html[data-theme="dark"] .panel-header,
+html[data-theme="dark"] .dashboard-view .panel-header {
+  border-bottom-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] .panel h2,
+html[data-theme="dark"] .dashboard-view .panel h2,
+html[data-theme="dark"] .page-header h1,
+html[data-theme="dark"] .dashboard-view .page-header h1,
+html[data-theme="dark"] .metric-card strong,
+html[data-theme="dark"] .dashboard-metric-value {
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .page-header p,
+html[data-theme="dark"] .dashboard-view .page-header p,
+html[data-theme="dark"] .metric-card span,
+html[data-theme="dark"] .metric-card small,
+html[data-theme="dark"] .dashboard-metric-label,
+html[data-theme="dark"] .dashboard-metric-hint,
+html[data-theme="dark"] .dashboard-view .eyebrow,
+html[data-theme="dark"] .muted,
+html[data-theme="dark"] .loading,
+html[data-theme="dark"] .empty-state {
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .dashboard-metric--amber .dashboard-metric-hint {
+  color: var(--sifor-warning-text);
+}
+
+html[data-theme="dark"] .dashboard-metric--red .dashboard-metric-hint {
+  color: var(--sifor-danger-text);
+}
+
+html[data-theme="dark"] .dashboard-metric--green .dashboard-metric-hint {
+  color: var(--sifor-success-text);
+}
+
+html[data-theme="dark"] .dashboard-metric--featured {
+  border-color: #2f7c58;
+  background: linear-gradient(135deg, #154e35, #21734d);
+}
+
+html[data-theme="dark"] .dashboard-metric--featured .dashboard-metric-label,
+html[data-theme="dark"] .dashboard-metric--featured .dashboard-metric-value {
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .dashboard-metric--featured .dashboard-metric-hint {
+  color: #d3f1df;
+}
+
+html[data-theme="dark"] table {
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] th,
+html[data-theme="dark"] .dashboard-view th,
+html[data-theme="dark"] .data-table th {
+  background: var(--sifor-surface-elevated);
+  color: var(--sifor-muted);
+  border-bottom-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] td,
+html[data-theme="dark"] .dashboard-view td,
+html[data-theme="dark"] .data-table td {
+  color: var(--sifor-text);
+  border-bottom-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] tbody tr:hover,
+html[data-theme="dark"] .dashboard-view tbody tr:hover,
+html[data-theme="dark"] .data-table tbody tr:hover {
+  background: rgba(123, 227, 170, 0.06);
+}
+
+html[data-theme="dark"] .primary-button,
+html[data-theme="dark"] .dashboard-view .primary-button {
+  background: var(--sifor-accent-solid);
+  border-color: var(--sifor-accent-solid);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .primary-button:hover:not(:disabled),
+html[data-theme="dark"] .dashboard-view .primary-button:hover:not(:disabled) {
+  background: var(--sifor-accent-solid-hover);
+  border-color: var(--sifor-accent-solid-hover);
+}
+
+html[data-theme="dark"] .secondary-button {
+  background: var(--sifor-surface-elevated);
+  border: 1px solid var(--sifor-border-strong);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .secondary-button:hover:not(:disabled) {
+  background: var(--sifor-selected);
+  border-color: var(--sifor-accent);
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .text-button,
+html[data-theme="dark"] .row-action,
+html[data-theme="dark"] .dashboard-view .text-button,
+html[data-theme="dark"] .dashboard-view .row-action,
+html[data-theme="dark"] .request-reference-link,
+html[data-theme="dark"] .employer-panel-link {
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .status-chip {
+  background: var(--sifor-info-bg);
+  color: var(--sifor-info-text);
+}
+
+html[data-theme="dark"] .status-chip.action-required,
+html[data-theme="dark"] .status-chip.overdue {
+  background: var(--sifor-warning-bg);
+  color: var(--sifor-warning-text);
+}
+
+html[data-theme="dark"] .status-chip.approved,
+html[data-theme="dark"] .status-chip.active,
+html[data-theme="dark"] .status-chip.completed {
+  background: var(--sifor-success-bg);
+  color: var(--sifor-success-text);
+}
+
+html[data-theme="dark"] .status-chip.rejected {
+  background: var(--sifor-danger-bg);
+  color: var(--sifor-danger-text);
+}
+
+html[data-theme="dark"] .task-item,
+html[data-theme="dark"] .dashboard-view .task-item {
+  border-bottom-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] .task-item strong,
+html[data-theme="dark"] .dashboard-view .task-item strong {
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .task-item span,
+html[data-theme="dark"] .dashboard-view .task-item span {
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .dashboard-view .task-item.amber strong {
+  color: var(--sifor-warning-text);
+}
+
+html[data-theme="dark"] .instalment-card,
+html[data-theme="dark"] .dashboard-view .instalment-card {
+  background: var(--sifor-selected);
+  border: 1px solid var(--sifor-border);
+}
+
+html[data-theme="dark"] .instalment-card span,
+html[data-theme="dark"] .instalment-card small {
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .instalment-card strong,
+html[data-theme="dark"] .dashboard-view .instalment-card strong,
+html[data-theme="dark"] .employer-instalment > strong {
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .employer-card-caption,
+html[data-theme="dark"] .employer-instalment p,
+html[data-theme="dark"] .employer-empty-panel p,
+html[data-theme="dark"] .profile-details dt,
+html[data-theme="dark"] .help-topics p {
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .employer-empty-symbol {
+  background: var(--sifor-selected);
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .employer-empty-panel strong,
+html[data-theme="dark"] .profile-details dd,
+html[data-theme="dark"] .help-topics summary {
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .help-topics details {
+  border-bottom-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] .help-topics a {
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .request-filters {
+  background: var(--sifor-surface);
+  border-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] .request-filters label {
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .request-filters input,
+html[data-theme="dark"] .request-filters select {
+  background: var(--sifor-surface-elevated);
+  border-color: var(--sifor-border-strong);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .request-filters input:focus,
+html[data-theme="dark"] .request-filters select:focus {
+  border-color: var(--sifor-accent);
+  outline-color: rgba(123, 227, 170, 0.2);
+}
+
+html[data-theme="dark"] .form-grid label {
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .form-grid input,
+html[data-theme="dark"] .form-grid select,
+html[data-theme="dark"] .form-grid textarea {
+  background: var(--sifor-surface-elevated);
+  border-color: var(--sifor-border-strong);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .form-actions {
+  background: var(--sifor-soft);
+  border-top-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] .steps {
+  border-bottom-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] .step {
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .step span {
+  background: var(--sifor-surface-elevated);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .step:not(:last-child)::after {
+  background: var(--sifor-border);
+}
+
+html[data-theme="dark"] .step.active {
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .step.active span {
+  background: var(--sifor-accent-solid);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .empty-icon {
+  background: var(--sifor-selected);
+  color: var(--sifor-accent);
+}
+
+/* --- Shared page system & settings buttons (pages.css, settings.css) ------ */
+
+html[data-theme="dark"] .page-button-primary,
+html[data-theme="dark"] .settings-form button.settings-primary,
+html[data-theme="dark"] .centres-page button.centres-primary,
+html[data-theme="dark"] .roles-page button.roles-primary {
+  background: var(--sifor-accent-solid);
+  border-color: var(--sifor-accent-solid);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .page-button-danger {
+  background: var(--sifor-danger-bg);
+  border-color: var(--sifor-danger-border);
+  color: var(--sifor-danger-text);
+}
+
+html[data-theme="dark"] .page-alert {
+  background: var(--sifor-danger-bg);
+  border-color: var(--sifor-danger-border);
+  color: var(--sifor-danger-text);
+}
+
+html[data-theme="dark"] .page-note {
+  background: var(--sifor-selected);
+  border-color: var(--sifor-success-border);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .page-note code,
+html[data-theme="dark"] .page-alert code {
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .status-number {
+  background: var(--sifor-accent-solid);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .decision-rejected {
+  color: var(--sifor-danger-text);
+}
+
+/* --- Actor pages & role dashboards (actors.css, notifications.css) -------- */
+
+html[data-theme="dark"] .actor-page {
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .actor-page .panel {
+  background: var(--sifor-surface);
+  border-color: var(--sifor-border);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .actor-page label {
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .actor-page input,
+html[data-theme="dark"] .actor-page select,
+html[data-theme="dark"] .actor-page textarea,
+html[data-theme="dark"] .form-group textarea {
+  background: var(--sifor-surface-elevated);
+  border-color: var(--sifor-border-strong);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .actor-page button {
+  background: var(--sifor-surface-elevated);
+  border-color: var(--sifor-border-strong);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .actor-page button:hover:not(:disabled) {
+  background: var(--sifor-selected);
+  border-color: var(--sifor-accent);
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .actor-page .actor-note {
+  background: var(--sifor-selected);
+  color: var(--sifor-accent);
+  border: 1px solid var(--sifor-border);
+}
+
+html[data-theme="dark"] .actor-page [role="alert"] {
+  color: var(--sifor-danger-text);
+}
+
+html[data-theme="dark"] .queue-summary,
+html[data-theme="dark"] .stat-card,
+html[data-theme="dark"] .request-preview,
+html[data-theme="dark"] .agent-analysis,
+html[data-theme="dark"] .cps-analysis,
+html[data-theme="dark"] .previous-opinions,
+html[data-theme="dark"] .dt-validation,
+html[data-theme="dark"] .request-context,
+html[data-theme="dark"] .letter-content,
+html[data-theme="dark"] .approval-chain-review {
+  background: var(--sifor-surface-elevated);
+  border: 1px solid var(--sifor-border);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .opinion-form,
+html[data-theme="dark"] .endorsement-form,
+html[data-theme="dark"] .validation-form,
+html[data-theme="dark"] .decision-form {
+  background: var(--sifor-surface);
+  border-color: var(--sifor-border);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .stat-card h3,
+html[data-theme="dark"] .stat-label,
+html[data-theme="dark"] .step-opinion,
+html[data-theme="dark"] .signature-not-required {
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .stat-value {
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .high-priority {
+  background-color: rgba(239, 68, 68, 0.12);
+}
+
+html[data-theme="dark"] .completeness-bar,
+html[data-theme="dark"] .chain-progress,
+html[data-theme="dark"] .chain-step,
+html[data-theme="dark"] .step-marker {
+  background-color: var(--sifor-border-strong);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .priority-badge.high,
+html[data-theme="dark"] .validity-badge.invalid,
+html[data-theme="dark"] .complexity-badge.high {
+  background: var(--sifor-danger-bg);
+  color: var(--sifor-danger-text);
+}
+
+html[data-theme="dark"] .priority-badge.medium,
+html[data-theme="dark"] .remission-badge,
+html[data-theme="dark"] .validity-badge.questionable,
+html[data-theme="dark"] .complexity-badge.medium {
+  background: var(--sifor-warning-bg);
+  color: var(--sifor-warning-text);
+}
+
+html[data-theme="dark"] .priority-badge.low,
+html[data-theme="dark"] .standard-badge,
+html[data-theme="dark"] .validity-badge.valid,
+html[data-theme="dark"] .complexity-badge.low {
+  background: var(--sifor-success-bg);
+  color: var(--sifor-success-text);
+}
+
+html[data-theme="dark"] .overdue,
+html[data-theme="dark"] .signature-required {
+  color: var(--sifor-danger-text);
+}
+
+html[data-theme="dark"] .cps-opinion-present,
+html[data-theme="dark"] .letter-present {
+  color: var(--sifor-success-text);
+}
+
+html[data-theme="dark"] .cps-opinion-pending,
+html[data-theme="dark"] .letter-pending {
+  color: var(--sifor-warning-text);
+}
+
+html[data-theme="dark"] .remission-section {
+  background: var(--sifor-warning-bg);
+  border-color: var(--sifor-warning-border);
+  color: var(--sifor-text);
+}
+
+/* --- Deposit module (deposit.css) ----------------------------------------- */
+
+html[data-theme="dark"] .deposit-module {
+  --deposit-green: var(--sifor-accent);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .deposit-heading p,
+html[data-theme="dark"] .deposit-hint,
+html[data-theme="dark"] .deposit-module small,
+html[data-theme="dark"] .deposit-facts dt,
+html[data-theme="dark"] .deposit-footer span,
+html[data-theme="dark"] .deposit-timeline p {
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .deposit-panel {
+  background: var(--sifor-surface);
+  border-color: var(--sifor-border);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .deposit-module button {
+  background: var(--sifor-surface-elevated);
+  border-color: var(--sifor-border-strong);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .deposit-module button:hover:not(:disabled) {
+  background: var(--sifor-selected);
+  border-color: var(--sifor-accent);
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .deposit-module .deposit-primary {
+  background: var(--sifor-accent-solid);
+  border-color: var(--sifor-accent-solid);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .deposit-module .deposit-primary:hover:not(:disabled) {
+  background: var(--sifor-accent-solid-hover);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .deposit-module .deposit-danger {
+  background: var(--sifor-danger-bg);
+  border-color: var(--sifor-danger-border);
+  color: var(--sifor-danger-text);
+}
+
+html[data-theme="dark"] .deposit-steps span {
+  background: var(--sifor-surface);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .deposit-steps button[aria-current="step"] {
+  background: var(--sifor-selected);
+  border-color: var(--sifor-accent);
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .deposit-module :is(input:not([type="checkbox"]), select, textarea) {
+  background: var(--sifor-surface-elevated);
+  border-color: var(--sifor-border-strong);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .deposit-upload {
+  border-bottom-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] .deposit-state {
+  background: var(--sifor-surface-elevated);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .deposit-feedback [role="alert"],
+html[data-theme="dark"] .deposit-notice {
+  background: var(--sifor-warning-bg);
+  border: 1px solid var(--sifor-warning-border);
+  color: var(--sifor-warning-text);
+}
+
+html[data-theme="dark"] .deposit-module th {
+  background: var(--sifor-surface-elevated);
+  color: var(--sifor-muted);
+  border-bottom-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] .deposit-module td {
+  color: var(--sifor-text);
+  border-bottom-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] .deposit-status {
+  background: var(--sifor-selected);
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .deposit-timeline {
+  border-left-color: var(--sifor-border-strong);
+}
+
+html[data-theme="dark"] .deposit-issues {
+  background: var(--sifor-surface-elevated);
+  border-color: var(--sifor-border);
+  border-left-color: #eab308;
+  color: var(--sifor-text);
+}
+
+/* --- Payment schedule module (payment-schedule.css) ----------------------- */
+
+html[data-theme="dark"] .schedule-module {
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .schedule-heading h1,
+html[data-theme="dark"] .schedule-kpi-value,
+html[data-theme="dark"] .schedule-progress-title,
+html[data-theme="dark"] .schedule-callout-content h4,
+html[data-theme="dark"] .schedule-panel-header h2,
+html[data-theme="dark"] .schedule-instructions h4,
+html[data-theme="dark"] .schedule-empty h3 {
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .schedule-eyebrow,
+html[data-theme="dark"] .schedule-progress-percent {
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .schedule-heading p,
+html[data-theme="dark"] .schedule-kpi-label,
+html[data-theme="dark"] .schedule-kpi-hint,
+html[data-theme="dark"] .schedule-progress-footer,
+html[data-theme="dark"] .schedule-callout-content p,
+html[data-theme="dark"] .schedule-panel-header p,
+html[data-theme="dark"] .schedule-instructions ul,
+html[data-theme="dark"] .schedule-empty p {
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .schedule-kpi-card,
+html[data-theme="dark"] .schedule-progress-panel,
+html[data-theme="dark"] .schedule-panel,
+html[data-theme="dark"] .schedule-instructions,
+html[data-theme="dark"] .schedule-empty {
+  background: var(--sifor-surface);
+  border-color: var(--sifor-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+html[data-theme="dark"] .schedule-progress-track {
+  background: var(--sifor-surface-elevated);
+}
+
+html[data-theme="dark"] .schedule-progress-fill {
+  background: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .schedule-next-due-callout {
+  background: var(--sifor-info-bg);
+  border-color: var(--sifor-info-border);
+}
+
+html[data-theme="dark"] .schedule-next-due-callout.is-overdue {
+  background: var(--sifor-danger-bg);
+  border-color: var(--sifor-danger-border);
+}
+
+html[data-theme="dark"] .schedule-callout-badge.green,
+html[data-theme="dark"] .schedule-status-chip.paid {
+  background: var(--sifor-success-bg);
+  color: var(--sifor-success-text);
+}
+
+html[data-theme="dark"] .schedule-callout-badge.red,
+html[data-theme="dark"] .schedule-status-chip.overdue {
+  background: var(--sifor-danger-bg);
+  color: var(--sifor-danger-text);
+}
+
+html[data-theme="dark"] .schedule-status-chip.partially-paid {
+  background: var(--sifor-warning-bg);
+  color: var(--sifor-warning-text);
+}
+
+html[data-theme="dark"] .schedule-status-chip.scheduled {
+  background: var(--sifor-info-bg);
+  color: var(--sifor-info-text);
+}
+
+html[data-theme="dark"] .schedule-panel-header,
+html[data-theme="dark"] .schedule-table th,
+html[data-theme="dark"] .schedule-table td {
+  border-bottom-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] .schedule-table th {
+  background: var(--sifor-surface-elevated);
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .schedule-table td {
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .schedule-table tbody tr:hover {
+  background: rgba(123, 227, 170, 0.06);
+}
+
+/* --- Requests workspace & New Request dialog (requests.css, dialog.css) --- */
+
+html[data-theme="dark"] .employer-request-dialog {
+  background: var(--sifor-bg);
+  color: var(--sifor-text);
+  border: 1px solid var(--sifor-border);
+}
+
+html[data-theme="dark"] .employer-request-dialog__header {
+  background: var(--sifor-surface);
+  border-bottom-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] .employer-request-dialog__header h2 {
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .employer-request-dialog__close {
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .employer-request-dialog__close:hover {
+  background: var(--sifor-surface-elevated);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .request-workspace {
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .request-workspace input,
+html[data-theme="dark"] .request-workspace select,
+html[data-theme="dark"] .request-workspace textarea {
+  background: var(--sifor-surface-elevated);
+  border-color: var(--sifor-border-strong);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .request-workspace [role="alert"] {
+  background: var(--sifor-danger-bg);
+  color: var(--sifor-danger-text);
+}
+
+html[data-theme="dark"] .request-workspace [role="status"] {
+  color: var(--sifor-info-text);
+}
+
+html[data-theme="dark"] .request-table th,
+html[data-theme="dark"] .request-table td,
+html[data-theme="dark"] .request-history li {
+  border-bottom-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] .request-stepper {
+  background: var(--sifor-surface);
+  border-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] .request-stepper .step-item:hover {
+  background: var(--sifor-surface-elevated);
+}
+
+html[data-theme="dark"] .request-stepper .step-item:not(:last-child)::after {
+  background: var(--sifor-border);
+}
+
+html[data-theme="dark"] .request-stepper .step-indicator {
+  background: var(--sifor-surface-elevated);
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .request-stepper .step-item.active .step-indicator {
+  background: var(--sifor-accent-solid);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .request-stepper .step-item.done .step-indicator {
+  background: var(--sifor-success-bg);
+  color: var(--sifor-success-text);
+  border-color: var(--sifor-success-border);
+}
+
+html[data-theme="dark"] .request-stepper .step-copy strong,
+html[data-theme="dark"] .form-heading h2,
+html[data-theme="dark"] .doc-meta strong,
+html[data-theme="dark"] .review-summary dd {
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .request-stepper .step-item.active .step-copy strong {
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .request-stepper .step-copy small,
+html[data-theme="dark"] .form-heading p,
+html[data-theme="dark"] .form-note,
+html[data-theme="dark"] .doc-meta small,
+html[data-theme="dark"] .review-summary dt {
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .doc-list li,
+html[data-theme="dark"] .review-summary {
+  background: var(--sifor-surface-elevated);
+  border-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] .doc-icon {
+  background: var(--sifor-selected);
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .doc-remove {
+  color: var(--sifor-danger-text);
+}
+
+html[data-theme="dark"] .doc-remove:hover {
+  background: var(--sifor-danger-bg);
+}
+
+/* --- Public Landing Page (auth.css) --------------------------------------- */
+
+html[data-theme="dark"] .landing-page {
+  --public-ink: var(--sifor-text);
+  --public-muted: var(--sifor-muted);
+  --public-green: var(--sifor-accent);
+  --public-green-vibrant: #34d399;
+  --public-green-dark: #14583d;
+  --public-border: var(--sifor-border);
+  --public-surface: var(--sifor-surface);
+
+  color: var(--sifor-text);
+  background:
+    radial-gradient(circle at 85% 12%, rgba(30, 122, 82, 0.24), transparent 28rem),
+    radial-gradient(circle at 10% 88%, rgba(20, 88, 61, 0.22), transparent 22rem),
+    linear-gradient(155deg, #0f1713 0%, #16221b 100%);
+}
+
+html[data-theme="dark"] .landing-nav {
+  border-bottom-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] .landing-brand strong,
+html[data-theme="dark"] .landing-title,
+html[data-theme="dark"] .landing-summary li strong,
+html[data-theme="dark"] .landing-features h2 {
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .landing-title-accent {
+  background: linear-gradient(135deg, #86efac 0%, #34d399 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+html[data-theme="dark"] .landing-badge-link {
+  background: var(--sifor-selected);
+  border-color: var(--sifor-success-border);
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .landing-badge-link:hover {
+  background: #284b38;
+}
+
+html[data-theme="dark"] .landing-badge-pill {
+  background: var(--sifor-accent-solid);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .landing-nav .secondary-button {
+  background: var(--sifor-surface);
+  border-color: var(--sifor-accent);
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .landing-nav .secondary-button:hover {
+  background: var(--sifor-accent-solid);
+  border-color: var(--sifor-accent-solid);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .landing-pill-btn {
+  background: var(--sifor-surface);
+  border-color: var(--sifor-border-strong);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .landing-pill-btn:hover {
+  background: var(--sifor-surface-elevated);
+  border-color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .landing-pill-stat {
+  background: var(--sifor-warning-bg);
+  color: var(--sifor-warning-text);
+  border-color: var(--sifor-warning-border);
+}
+
+html[data-theme="dark"] .landing-access-note {
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .landing-summary {
+  background: rgba(25, 36, 30, 0.92);
+  border-color: var(--sifor-border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] .landing-summary li {
+  border-top-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] .landing-features article {
+  background: rgba(25, 36, 30, 0.9);
+  border-color: var(--sifor-border);
+}
+
+html[data-theme="dark"] .landing-features article:hover {
+  border-color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .landing-features article > span {
+  background: var(--sifor-selected);
+  color: var(--sifor-accent);
+}
+
+/* --- Auth flows (auth-flows.css) ------------------------------------------ */
+
+html[data-theme="dark"] .auth-brand-mark,
+html[data-theme="dark"] .auth-submit {
+  background: var(--sifor-accent-solid);
+  border-color: var(--sifor-accent-solid);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .auth-submit:hover:not(:disabled) {
+  background: var(--sifor-accent-solid-hover);
+  border-color: var(--sifor-accent-solid-hover);
+}
+
+html[data-theme="dark"] .auth-field input {
+  background: var(--sifor-surface-elevated);
+  border-color: var(--sifor-border-strong);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .auth-aside {
+  background: linear-gradient(160deg, #103c2a 0%, #092419 100%);
+  border-left: 1px solid var(--sifor-border);
+}
+
+/* --- Project Evolution page (project-evolution.css) ----------------------- */
+
+html[data-theme="dark"] .project-evolution-page {
+  --pe-primary: var(--sifor-accent);
+  --pe-primary-light: #34d399;
+  --pe-primary-dark: #14583d;
+  --pe-gold: #fbbf24;
+  --pe-gold-bg: var(--sifor-warning-bg);
+  --pe-gold-border: var(--sifor-warning-border);
+  --pe-surface: var(--sifor-surface);
+  --pe-bg-soft: var(--sifor-surface-elevated);
+  --pe-border: var(--sifor-border);
+  --pe-text-primary: var(--sifor-text);
+  --pe-text-secondary: #c2d4c8;
+  --pe-text-muted: var(--sifor-muted);
+  --pe-success: #4ade80;
+  --pe-success-bg: var(--sifor-success-bg);
+  --pe-warning: #fbbf24;
+  --pe-warning-bg: var(--sifor-warning-bg);
+  --pe-danger: #f87171;
+  --pe-danger-bg: var(--sifor-danger-bg);
+  --pe-info: #60a5fa;
+  --pe-info-bg: var(--sifor-info-bg);
+}
+
+html[data-theme="dark"] .project-evolution-public {
+  background:
+    radial-gradient(circle at 90% 10%, rgba(30, 122, 82, 0.16), transparent 40%),
+    linear-gradient(180deg, #111915 0%, #16211b 100%);
+}
+
+html[data-theme="dark"] .pe-brand-badge,
+html[data-theme="dark"] .pe-btn-primary,
+html[data-theme="dark"] .pe-filter-btn.active,
+html[data-theme="dark"] .pe-step-num {
+  background: var(--sifor-accent-solid);
+  border-color: var(--sifor-accent-solid);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .pe-btn-outline,
+html[data-theme="dark"] .pe-filter-btn {
+  background: var(--sifor-surface-elevated);
+  border-color: var(--sifor-border-strong);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .pe-btn-outline:hover,
+html[data-theme="dark"] .pe-filter-btn:hover {
+  background: var(--sifor-selected);
+  border-color: var(--sifor-accent);
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .pe-eyebrow-badge {
+  background: var(--sifor-selected);
+  color: var(--sifor-accent);
+}
+
+html[data-theme="dark"] .pe-module-card {
+  background: var(--sifor-surface-elevated);
+}
+
+html[data-theme="dark"] .pe-module-tech,
+html[data-theme="dark"] .pe-progress-bar,
+html[data-theme="dark"] .pe-bar-track {
+  background: var(--sifor-bg);
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .pe-table th {
+  background: var(--sifor-surface-elevated);
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .pe-table td {
+  border-bottom-color: var(--sifor-border);
+  color: var(--sifor-text);
+}
+
+html[data-theme="dark"] .pe-table tbody tr:hover {
+  background: rgba(123, 227, 170, 0.06);
+}
+
+html[data-theme="dark"] .pe-badge-finished {
+  border-color: var(--sifor-success-border);
+}
+
+html[data-theme="dark"] .pe-badge-inprogress {
+  border-color: var(--sifor-warning-border);
+}
+
+html[data-theme="dark"] .pe-badge-notstarted {
+  background: var(--sifor-surface-elevated);
+  color: var(--sifor-muted);
+  border-color: var(--sifor-border-strong);
+}
+
+html[data-theme="dark"] .pe-badge-blocked {
+  border-color: var(--sifor-danger-border);
+}
+
+html[data-theme="dark"] .pe-check-pill.yes {
+  background: var(--sifor-success-bg);
+  color: var(--sifor-success-text);
+}
+
+html[data-theme="dark"] .pe-check-pill.no {
+  background: var(--sifor-surface-elevated);
+  color: var(--sifor-muted);
+}
+
+html[data-theme="dark"] .pe-check-pill.partial {
+  background: var(--sifor-warning-bg);
+  color: var(--sifor-warning-text);
+}
+
+html[data-theme="dark"] .pe-objective-header {
+  border-bottom-color: var(--sifor-border);
+}

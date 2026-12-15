@@ -69,7 +69,7 @@
     height: 52px;
     margin-bottom: 20px;
     border-radius: 14px;
-    background: var(--roles-sft);
+    background: var(--roles-soft);
     color: var(--roles-accent);
 }
 
@@ -158,7 +158,7 @@
 
 .roles-page table {
     width: 100%;
-    border-collapse: cllapse;
+    border-collapse: collapse;
     font-size: 13px;
 }
 
@@ -247,7 +247,7 @@
 .roles-review {
     margin-bottom: 22px;
     padding: 18px;
-    border: 1px slid var(--r0les-border);
+    border: 1px solid var(--roles-border);
     border-radius: 12px;
     background: var(--roles-background);
     font-size: 13px;
@@ -277,9 +277,9 @@
 
 .roles-readonly {
     margin-bottom: 20px;
-    color:  var(--rles-muted);
+    color: var(--roles-muted);
     font-size: 13px;
-    line-height: 1,7;
+    line-height: 1.7;
 }
 
 .roles-sr-only {

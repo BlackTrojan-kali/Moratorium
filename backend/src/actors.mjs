@@ -112,7 +112,7 @@ export async function actorRoute({db,req,res,path,body,send}) {
   return send(200,{items,total,page:paging.page,pageSize:50});
  }
  if((path==='/api/v1/reports'||path==='/api/v1/exports')&&req.method==='GET'){
-  requireRole(user,'administrator','cps');const s=scope(user),args=[...s.args];let where=s.sql+range(url,args,'r.submitted_at');const centre=url.searchParams.get('centre');if(centre){args.push(centre);where+=` AND e.centre_id=$${args.length}`;}
+  requireRole(user,'administrator','cps','dg','dt');const s=['dg','dt'].includes(user.role)?{sql:"r.status<>'Draft'",args:[]}:scope(user),args=[...s.args];let where=s.sql+range(url,args,'r.submitted_at');const centre=url.searchParams.get('centre');if(centre){args.push(centre);where+=` AND e.centre_id=$${args.length}`;}
   const rows=(await db.query(`SELECT r.id,r.reference,r.status,r.submitted_at,e.name AS employer,r.debt_amount_xaf::text AS debt,p.state AS plan_state,p.principal_xaf::text AS scheduled,COALESCE((SELECT sum(o.amount_xaf) FROM observed_payments o WHERE o.plan_id=p.id AND o.reversed_at IS NULL),0)::text AS recovered FROM moratorium_requests r JOIN employers e ON e.id=r.employer_id LEFT JOIN payment_plans p ON p.id=r.id WHERE ${where} ORDER BY r.submitted_at DESC,r.id LIMIT 10001`,args)).rows;
   if(rows.length>10000)fail(400,'Narrow the date range to at most 10,000 requests.');
   if(path.endsWith('/exports')){const data=csv(rows.map(r=>[r.reference,r.employer,r.status,r.debt,r.plan_state,r.scheduled,r.recovered]),['Reference','Employer','Request status','Declared debt XAF','Plan status','Scheduled XAF','Observed recovery XAF']);await audit(db,user,'report.exported');res.writeHead(200,{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="moratorium-report.csv"'});return res.end(data);}
@@ -120,22 +120,37 @@ export async function actorRoute({db,req,res,path,body,send}) {
   const plans=rows.filter(r=>r.plan_state&&r.plan_state!=='Draft'),completed=plans.filter(r=>r.plan_state==='Completed').length;
   return send(200,{centres:(await db.query('SELECT id,name FROM reference_centres ORDER BY name')).rows,items:rows,counts:grouped,total:rows.length,scheduled:plans.reduce((n,r)=>n+BigInt(r.scheduled||0),0n).toString(),recovered:plans.reduce((n,r)=>n+BigInt(r.recovered||0),0n).toString(),executionRate:plans.length?Math.round(completed/plans.length*10000)/100:null,basis:'Requests submitted in the selected period; current balances; observed instalment recovery excludes verified advances.'});
  }
- const doc=path.match(/^\/api\/v1\/correspondence\/([a-f0-9-]{36})\/(approval|rejection|reminder)$/);
+ const doc=path.match(/^\/api\/v1\/correspondence\/([a-f0-9-]{36})\/(approval|rejection|reminder|remission_decision)$/);
  if(doc&&req.method==='GET'){
   const r=await visible(db,user,doc[1]);const kind=doc[2];
   if(kind==='approval'&&!['Approved','Active','Completed','Overdue'].includes(r.status)||kind==='rejection'&&r.status!=='Rejected')fail(409,'No matching decision is available.');
   if(kind==='reminder'&&!(await db.query('SELECT 1 FROM payment_plans WHERE id=$1',[r.id])).rowCount)fail(409,'No payment plan exists.');
-  const e=(await db.query('SELECT name FROM employers WHERE id=$1',[r.employer_id])).rows[0];const t=(await db.query('SELECT * FROM correspondence_templates WHERE code=$1',[kind])).rows[0];
+  const e=(await db.query('SELECT name,cnps_number FROM employers WHERE id=$1',[r.employer_id])).rows[0];const t=(await db.query('SELECT * FROM correspondence_templates WHERE code=$1',[kind])).rows[0];
   const grounds=(await db.query("SELECT note FROM request_events WHERE request_id=$1 AND action IN('approve','reject') ORDER BY created_at DESC LIMIT 1",[r.id])).rows[0]?.note||'';
-  let amount='Not applicable',deadline='Not set';
+  let amount='Not applicable',deadline='Not set',extra={};
+  if(kind==='remission_decision'){
+   const rem=(await db.query("SELECT a.*,a.reliquat_deadline::text AS reliquat_deadline,u.display_name AS signer FROM request_approvals a JOIN users u ON u.id=a.user_id WHERE a.request_id=$1 AND a.remission=TRUE ORDER BY a.position DESC LIMIT 1",[r.id])).rows[0];
+   if(!rem)fail(409,'No formal remission decision has been recorded for this request.');
+   extra={
+    decisionNumber:rem.decision_number||'N/A',
+    cnpsNumber:e.cnps_number||'Non renseigné',
+    legalReference:rem.legal_reference||'Cadre réglementaire CNPS',
+    remissionRate:rem.remission_rate_pct!=null?`${rem.remission_rate_pct} %`:'Selon décision',
+    remissionAmount:rem.remission_amount_xaf!=null?`${Number(rem.remission_amount_xaf).toLocaleString('fr-FR')} XAF`:'Selon décompte CPS',
+    reliquatAmount:rem.reliquat_amount_xaf!=null?`${Number(rem.reliquat_amount_xaf).toLocaleString('fr-FR')} XAF`:'Selon solde CPS',
+    reliquatDeadline:rem.reliquat_deadline||'Selon échéancier',
+    remissionRationale:rem.remission_rationale||'',
+    signer:rem.signer||'Directeur Général CNPS',
+   };
+  }
   if(kind==='reminder'){
    const p=(await db.query('SELECT principal_xaf FROM payment_plans WHERE id=$1',[r.id])).rows[0];
    const paid=(await db.query('SELECT COALESCE(sum(amount_xaf),0)::text AS paid FROM observed_payments WHERE plan_id=$1 AND reversed_at IS NULL',[r.id])).rows[0].paid;
    amount=(BigInt(p.principal_xaf)-BigInt(paid)).toString();
    deadline=(await db.query('SELECT deadline::text FROM recovery_notes WHERE request_id=$1 AND deadline IS NOT NULL ORDER BY created_at DESC LIMIT 1',[r.id])).rows[0]?.deadline||'Contact the responsible office';
   }
-  const values={reference:r.reference,employer:e.name,date:(r.decided_at||new Date()).toISOString().slice(0,10),grounds,amount,deadline};
-  return send(200,{title:t.title,body:t.body.replace(/\{\{(\w+)\}\}/g,(_,key)=>values[key]??`{{${key}}}`),templateVersion:t.version,reference:r.reference,notice:'Draft correspondence for review. No signature or external delivery is performed.'});
+  const values={reference:r.reference,employer:e.name,date:(r.decided_at||new Date()).toISOString().slice(0,10),grounds,amount,deadline,...extra};
+  return send(200,{title:t.title,body:t.body.replace(/\{\{(\w+)\}\}/g,(_,key)=>values[key]??`{{${key}}}`),templateVersion:t.version,reference:r.reference,kind,employerName:e.name,cnpsNumber:e.cnps_number||null,decidedAt:r.decided_at,...extra,notice:'Document officiel de référence généré par MoraPay — CNPS.'});
  }
  fail(404,'Route not found.');
 }

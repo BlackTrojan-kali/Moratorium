@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../app/AuthContext';
+import { useTranslation } from '../../i18n/I18nContext';
+import { StatusChip } from '../../components/ui/StatusChip';
 import { DashboardLayout } from '../dashboard/DashboardLayout';
 import { Load, useData } from './common';
 import type { Metric } from '../../types/domain';
@@ -30,36 +31,41 @@ type EndorsementRequest = {
 };
 
 export function SDCTDashboard() {
-  const { user } = useAuth();
+  const { tr, priorityLabel } = useTranslation();
   const navigate = useNavigate();
   const metrics = useData<EndorsementMetrics>('/dashboard?role=s_dct');
   const queue = useData<{ requests: EndorsementRequest[]; total: number }>('/requests?view=decisions&stage=s_dct');
 
   const unavailableMetrics: Metric[] = [
-    { label: 'Awaiting endorsement', value: null, hint: 'Data unavailable' },
-    { label: 'Returned', value: null, hint: 'Data unavailable' },
-    { label: 'Endorsed this month', value: null, hint: 'Data unavailable' },
-    { label: 'Average review time', value: null, hint: 'Data unavailable' },
+    { label: tr('En attente de visa', 'Awaiting endorsement'), value: null, hint: tr('Données indisponibles', 'Data unavailable') },
+    { label: tr('Retournés', 'Returned'), value: null, hint: tr('Données indisponibles', 'Data unavailable') },
+    { label: tr('Visés ce mois', 'Endorsed this month'), value: null, hint: tr('Données indisponibles', 'Data unavailable') },
+    { label: tr('Délai moyen', 'Average review time'), value: null, hint: tr('Données indisponibles', 'Data unavailable') },
   ];
 
-  const dashboardMetrics: Metric[] = metrics.data ? [
-    { label: 'Awaiting endorsement', value: metrics.data.awaitingEndorsement.toString(), hint: 'Requests requiring your endorsement' },
-    { label: 'Returned', value: metrics.data.returned.toString(), hint: 'Requests returned for review', tone: 'amber' as const },
-    { label: 'Endorsed this month', value: metrics.data.endorsedThisMonth.toString(), hint: 'Your endorsements this month', tone: 'green' as const },
-    { label: 'Average review time', value: metrics.data.averageReviewTime, hint: 'Your average processing time' },
-  ] : unavailableMetrics;
+  const dashboardMetrics: Metric[] = metrics.data
+    ? [
+        { label: tr('En attente de visa', 'Awaiting endorsement'), value: metrics.data.awaitingEndorsement.toString(), hint: tr('Dossiers nécessitant votre visa', 'Requests requiring your endorsement') },
+        { label: tr('Retournés', 'Returned'), value: metrics.data.returned.toString(), hint: tr('Dossiers renvoyés pour complément', 'Requests returned for review'), tone: 'amber' as const },
+        { label: tr('Visés ce mois', 'Endorsed this month'), value: metrics.data.endorsedThisMonth.toString(), hint: tr('Vos visas accordés ce mois', 'Your endorsements this month'), tone: 'green' as const },
+        { label: tr('Délai moyen', 'Average review time'), value: metrics.data.averageReviewTime, hint: tr('Temps moyen de traitement', 'Your average processing time') },
+      ]
+    : unavailableMetrics;
 
   return (
     <DashboardLayout
       eyebrow="S-DCT"
-      title="Endorsement dashboard"
-      description="Assess and endorse notes and draft letters from the approval chain."
+      title={tr('Tableau de bord — Visa S-DCT', 'Endorsement dashboard')}
+      description={tr(
+        'Appréciez et visez les notes techniques et projets de lettres issus de la chaîne d’instruction.',
+        'Assess and endorse notes and draft letters from the approval chain.',
+      )}
       action={
         <Link
           className="page-icon-button"
           to="/decisions"
-          aria-label="Open the decision workspace"
-          title="Open the decision workspace"
+          aria-label={tr('Ouvrir l’espace de décision', 'Open the decision workspace')}
+          title={tr('Ouvrir l’espace de décision', 'Open the decision workspace')}
         >
           <ArrowRight size={18} aria-hidden="true" />
         </Link>
@@ -69,9 +75,9 @@ export function SDCTDashboard() {
       <div className="dashboard-grid">
         <section className="panel">
           <div className="panel-header">
-            <h2>Awaiting endorsement</h2>
+            <h2>{tr('En attente de visa', 'Awaiting endorsement')}</h2>
             <div className="panel-actions">
-              <button onClick={queue.reload}>Refresh</button>
+              <button type="button" onClick={queue.reload}>{tr('Actualiser', 'Refresh')}</button>
             </div>
           </div>
 
@@ -79,24 +85,26 @@ export function SDCTDashboard() {
           {queue.data && (
             <>
               <div className="queue-summary">
-                <p>Total requests: <strong>{queue.data.total}</strong></p>
+                <p>{tr('Total des dossiers :', 'Total requests:')} <strong>{queue.data.total}</strong></p>
                 {metrics.data && metrics.data.pendingLetters > 0 && (
-                  <p className="actor-note">Draft letters pending review: {metrics.data.pendingLetters}</p>
+                  <p className="actor-note">
+                    {tr(`Projets de lettres à viser : ${metrics.data.pendingLetters}`, `Draft letters pending review: ${metrics.data.pendingLetters}`)}
+                  </p>
                 )}
               </div>
 
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Reference</th>
-                    <th>Employer</th>
-                    <th>Status</th>
-                    <th>CE/CEA opinion</th>
-                    <th>Draft letter</th>
-                    <th>Technical complexity</th>
-                    <th>Position in chain</th>
-                    <th>Priority</th>
-                    <th>Actions</th>
+                    <th>{tr('Référence', 'Reference')}</th>
+                    <th>{tr('Employeur', 'Employer')}</th>
+                    <th>{tr('Statut', 'Status')}</th>
+                    <th>{tr('Avis CE / CEA', 'CE/CEA opinion')}</th>
+                    <th>{tr('Projet de lettre', 'Draft letter')}</th>
+                    <th>{tr('Complexité', 'Technical complexity')}</th>
+                    <th>{tr('Position', 'Position in chain')}</th>
+                    <th>{tr('Priorité', 'Priority')}</th>
+                    <th>{tr('Actions', 'Actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -106,26 +114,26 @@ export function SDCTDashboard() {
                         <Link to={`/requests/${request.id}`}>{request.reference}</Link>
                       </td>
                       <td>{request.employerName}</td>
-                      <td>{request.status}</td>
-                      <td className="opinion-summary">{request.ceceaOpinion}</td>
+                      <td><StatusChip status={request.status} /></td>
+                      <td className="opinion-summary">{request.ceceaOpinion || '—'}</td>
                       <td>
                         {request.draftLetter ? (
-                          <span className="letter-present">Ready for review</span>
+                          <span className="letter-present">{tr('Prêt pour revue', 'Ready for review')}</span>
                         ) : (
-                          <span className="letter-pending">Pending</span>
+                          <span className="letter-pending">{tr('En attente', 'Pending')}</span>
                         )}
                       </td>
                       <td>
-                        <span className={`complexity-badge ${request.technicalComplexity}`}>
-                          {request.technicalComplexity}
+                        <span className={`complexity-badge ${request.technicalComplexity || 'low'}`}>
+                          {priorityLabel(request.technicalComplexity || 'low')}
                         </span>
                       </td>
                       <td>
                         <div className="chain-position">
-                          <span>Step {request.currentPosition} of {request.totalPositions}</span>
+                          <span>{tr(`Étape ${request.currentPosition} / ${request.totalPositions}`, `Step ${request.currentPosition} of ${request.totalPositions}`)}</span>
                           <div className="chain-progress">
-                            <div 
-                              className="chain-bar" 
+                            <div
+                              className="chain-bar"
                               style={{ width: `${(request.currentPosition / request.totalPositions) * 100}%` }}
                             />
                           </div>
@@ -133,15 +141,16 @@ export function SDCTDashboard() {
                       </td>
                       <td>
                         <span className={`priority-badge ${request.priority}`}>
-                          {request.priority}
+                          {priorityLabel(request.priority)}
                         </span>
                       </td>
                       <td>
-                        <button 
-                          onClick={() => navigate('/decisions')}
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/decisions?requestId=${encodeURIComponent(request.id)}`)}
                           className="primary-button"
                         >
-                          Endorse
+                          {tr('Viser', 'Endorse')}
                         </button>
                       </td>
                     </tr>
@@ -150,7 +159,9 @@ export function SDCTDashboard() {
               </table>
 
               {!queue.data.requests.length && (
-                <p className="empty-state">No requests awaiting your endorsement.</p>
+                <p className="empty-state">
+                  {tr('Aucun dossier en attente de votre visa.', 'No requests awaiting your endorsement.')}
+                </p>
               )}
             </>
           )}
@@ -158,40 +169,39 @@ export function SDCTDashboard() {
 
         <section className="panel">
           <div className="panel-header">
-            <h2>Endorsement performance</h2>
+            <h2>{tr('Performance des visas', 'Endorsement performance')}</h2>
           </div>
 
           <Load state={metrics} />
           {metrics.data && (
             <div className="workload-stats">
               <div className="stat-card">
-                <h3>Awaiting endorsement</h3>
+                <h3>{tr('En attente de visa', 'Awaiting endorsement')}</h3>
                 <p className="stat-value">{metrics.data.awaitingEndorsement}</p>
-                <p className="stat-label">Requests in queue</p>
+                <p className="stat-label">{tr('Dossiers en file', 'Requests in queue')}</p>
               </div>
 
               <div className="stat-card">
-                <h3>Endorsed this month</h3>
+                <h3>{tr('Visés ce mois', 'Endorsed this month')}</h3>
                 <p className="stat-value">{metrics.data.endorsedThisMonth}</p>
-                <p className="stat-label">Your endorsements</p>
+                <p className="stat-label">{tr('Vos visas', 'Your endorsements')}</p>
               </div>
 
               <div className="stat-card">
-                <h3>Average review time</h3>
+                <h3>{tr('Délai moyen', 'Average review time')}</h3>
                 <p className="stat-value">{metrics.data.averageReviewTime}</p>
-                <p className="stat-label">Processing efficiency</p>
+                <p className="stat-label">{tr('Efficacité', 'Processing efficiency')}</p>
               </div>
 
               <div className="stat-card">
-                <h3>Pending letters</h3>
+                <h3>{tr('Lettres en attente', 'Pending letters')}</h3>
                 <p className="stat-value">{metrics.data.pendingLetters}</p>
-                <p className="stat-label">Drafts to review</p>
+                <p className="stat-label">{tr('Projets à viser', 'Drafts to review')}</p>
               </div>
             </div>
           )}
         </section>
       </div>
-
     </DashboardLayout>
   );
 }

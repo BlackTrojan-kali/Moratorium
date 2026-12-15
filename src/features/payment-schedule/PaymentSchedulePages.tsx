@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useData, Load } from '../actors/common';
 import { useNewRequestModal } from '../deposit/NewRequestModalContext';
+import { useTranslation } from '../../i18n/I18nContext';
 import '../../styles/payment-schedule.css';
 
 interface Instalment {
@@ -74,24 +75,6 @@ interface PlanSummary {
   depositAmount?: string;
 }
 
-function formatMoney(amount: string | number | null | undefined): string {
-  if (amount == null || amount === '') return '0 XAF';
-  const num = Number(amount);
-  if (Number.isNaN(num)) return `${amount} XAF`;
-  return `${num.toLocaleString('fr-FR')} XAF`;
-}
-
-function formatDate(dateStr: string | null | undefined): string {
-  if (!dateStr) return '—';
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return dateStr;
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(d);
-}
-
 function statusBadgeClass(status: string): string {
   switch (status.toLowerCase()) {
     case 'paid':
@@ -111,30 +94,8 @@ function statusBadgeClass(status: string): string {
   }
 }
 
-function translateStatus(status: string): string {
-  switch (status.toLowerCase()) {
-    case 'paid':
-      return 'Payé';
-    case 'partially paid':
-      return 'Partiellement payé';
-    case 'overdue':
-      return 'En retard';
-    case 'scheduled':
-      return 'À venir';
-    case 'active':
-      return 'Actif';
-    case 'draft':
-      return 'Brouillon';
-    case 'completed':
-      return 'Soldé';
-    case 'defaulted':
-      return 'Défaut de paiement';
-    default:
-      return status;
-  }
-}
-
 export function PaymentSchedulePage() {
+  const { tr, formatMoney, statusLabel } = useTranslation();
   const { requestId } = useParams<{ requestId?: string }>();
   const plansState = useData<{ items: PlanSummary[]; total: number }>('/payment-plans');
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
@@ -151,21 +112,23 @@ export function PaymentSchedulePage() {
           {plansState.data.items.length === 0 ? (
             <div className="schedule-empty">
               <span style={{ fontSize: '48px' }}>📅</span>
-              <h3>Aucun échéancier de paiement disponible</h3>
+              <h3>{tr('Aucun échéancier de paiement disponible', 'No payment schedule available')}</h3>
               <p>
-                Votre échéancier de paiement sera automatiquement généré dès que votre demande de
-                moratoire aura été validée et approuvée par la CNPS.
+                {tr(
+                  'Votre échéancier de paiement sera automatiquement généré dès que votre demande de moratoire aura été validée et approuvée par la CNPS.',
+                  'Your payment schedule will be automatically generated once your moratorium request has been validated and approved by CNPS.',
+                )}
               </p>
               <div className="schedule-actions" style={{ justifyContent: 'center' }}>
                 <Link className="primary-button" to="/requests">
-                  Consulter mes demandes
+                  {tr('Consulter mes demandes', 'View my requests')}
                 </Link>
                 <button
                   type="button"
                   className="secondary-button"
                   onClick={openNewRequestModal}
                 >
-                  Nouvelle demande de moratoire
+                  {tr('Nouvelle demande de moratoire', 'New moratorium request')}
                 </button>
               </div>
             </div>
@@ -174,16 +137,16 @@ export function PaymentSchedulePage() {
               {plansState.data.items.length > 1 && !requestId && (
                 <div style={{ marginBottom: 20 }}>
                   <label style={{ fontWeight: 600, marginRight: 10, fontSize: 14 }}>
-                    Sélectionner un moratoire :
+                    {tr('Sélectionner un moratoire :', 'Select a moratorium:')}
                   </label>
                   <select
                     value={activeId || ''}
                     onChange={e => setSelectedPlanId(e.target.value)}
-                    style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid #c2d5ca', font: 'inherit' }}
+                    style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid var(--sifor-border, #c2d5ca)', background: 'var(--sifor-surface, #ffffff)', color: 'var(--sifor-text, #20372b)', font: 'inherit' }}
                   >
                     {plansState.data.items.map(p => (
                       <option key={p.id} value={p.id}>
-                        {p.reference} ({p.state}) — Reste : {formatMoney(p.balance || p.principal_xaf)}
+                        {p.reference} ({statusLabel(p.state)}) — {tr('Reste :', 'Remaining:')} {formatMoney(p.balance || p.principal_xaf)}
                       </option>
                     ))}
                   </select>
@@ -200,19 +163,20 @@ export function PaymentSchedulePage() {
 }
 
 export function PaymentScheduleDetails({ planId }: { planId: string }) {
+  const { tr, formatMoney, formatDate, statusLabel } = useTranslation();
   const planState = useData<PlanDetailData>(`/payment-plans/${planId}`);
   const plan = planState.data;
 
   if (planState.loading) {
-    return <p role="status">Chargement de votre échéancier…</p>;
+    return <p role="status">{tr('Chargement de votre échéancier…', 'Loading your payment schedule…')}</p>;
   }
 
   if (planState.error || !plan) {
     return (
       <div className="schedule-empty">
-        <p role="alert">Impossible de charger cet échéancier de paiement.</p>
+        <p role="alert">{tr('Impossible de charger cet échéancier de paiement.', 'Unable to load this payment schedule.')}</p>
         <Link className="secondary-button" to="/payments">
-          Retour aux échéanciers
+          {tr('Retour aux échéanciers', 'Back to payment schedules')}
         </Link>
       </div>
     );
@@ -234,20 +198,20 @@ export function PaymentScheduleDetails({ planId }: { planId: string }) {
       {/* Official CNPS Print Header (visible only on print) */}
       <div className="schedule-print-header">
         <p style={{ fontWeight: 'bold', margin: '0 0 4px', fontSize: '13px' }}>
-          RÉPUBLIQUE DU CAMEROUN · PAIX – TRAVAIL – PATRIE
+          {tr('RÉPUBLIQUE DU CAMEROUN · PAIX – TRAVAIL – PATRIE', 'REPUBLIC OF CAMEROON · PEACE – WORK – FATHERLAND')}
         </p>
         <p style={{ fontWeight: 'bold', margin: '0 0 10px', fontSize: '14px', color: '#14583d' }}>
-          CAISSE NATIONALE DE PRÉVOYANCE SOCIALE (CNPS)
+          {tr('CAISSE NATIONALE DE PRÉVOYANCE SOCIALE (CNPS)', 'NATIONAL SOCIAL INSURANCE FUND (CNPS)')}
         </p>
         <h2 style={{ margin: '8px 0', fontSize: '18px' }}>
-          ÉCHÉANCIER DE PAIEMENT DU MORATOIRE
+          {tr('ÉCHÉANCIER DE PAIEMENT DU MORATOIRE', 'MORATORIUM PAYMENT SCHEDULE')}
         </h2>
         <p style={{ margin: 0, fontSize: '12px' }}>
-          Réf. Demande : <strong>{plan.reference}</strong> · Réf. Décision : {plan.terms_reference || 'N/A'}
+          {tr('Réf. Demande :', 'Request Ref.:')} <strong>{plan.reference}</strong> · {tr('Réf. Décision :', 'Decision Ref.:')} {plan.terms_reference || 'N/A'}
         </p>
         {plan.employerName && (
           <p style={{ margin: '4px 0 0', fontSize: '12px' }}>
-            Employeur : <strong>{plan.employerName}</strong> {plan.cnpsNumber ? `(N° CNPS: ${plan.cnpsNumber})` : ''}
+            {tr('Employeur :', 'Employer:')} <strong>{plan.employerName}</strong> {plan.cnpsNumber ? `(${tr('N° CNPS', 'CNPS No.')}: ${plan.cnpsNumber})` : ''}
           </p>
         )}
       </div>
@@ -255,10 +219,13 @@ export function PaymentScheduleDetails({ planId }: { planId: string }) {
       {/* Screen Heading */}
       <header className="schedule-heading">
         <div>
-          <p className="schedule-eyebrow">MoraPay · Échéancier de paiement</p>
-          <h1>Échéancier — {plan.reference}</h1>
+          <p className="schedule-eyebrow">{tr('MoraPay · Échéancier de paiement', 'MoraPay · Payment schedule')}</p>
+          <h1>{tr('Échéancier', 'Payment schedule')} — {plan.reference}</h1>
           <p>
-            Suivi des échéances et des versements constatés pour votre accord de moratoire.
+            {tr(
+              'Suivi des échéances et des versements constatés pour votre accord de moratoire.',
+              'Track instalments and verified payments for your moratorium agreement.',
+            )}
           </p>
         </div>
 
@@ -268,13 +235,13 @@ export function PaymentScheduleDetails({ planId }: { planId: string }) {
             className="primary-button"
             onClick={() => window.print()}
           >
-            🖨️ Imprimer l'échéancier officiel
+            {tr('🖨️ Imprimer l\'échéancier officiel', '🖨️ Print official schedule')}
           </button>
           <Link
             className="secondary-button"
             to={`/requests/${plan.id}`}
           >
-            📄 Voir la demande
+            {tr('📄 Voir la demande', '📄 View request')}
           </Link>
         </div>
       </header>
@@ -282,34 +249,38 @@ export function PaymentScheduleDetails({ planId }: { planId: string }) {
       {/* KPI Cards */}
       <div className="schedule-kpi-grid">
         <div className="schedule-kpi-card accent-blue">
-          <p className="schedule-kpi-label">Dette sous moratoire</p>
+          <p className="schedule-kpi-label">{tr('Dette sous moratoire', 'Debt under moratorium')}</p>
           <p className="schedule-kpi-value">{formatMoney(plan.debtAmount || plan.principal_xaf)}</p>
           <p className="schedule-kpi-hint">
-            {plan.depositAmount ? `Acompte réglé : ${formatMoney(plan.depositAmount)}` : 'Montant total accordé'}
+            {plan.depositAmount
+              ? `${tr('Acompte réglé :', 'Deposit paid:')} ${formatMoney(plan.depositAmount)}`
+              : tr('Montant total accordé', 'Total approved amount')}
           </p>
         </div>
 
         <div className="schedule-kpi-card accent-green">
-          <p className="schedule-kpi-label">Total réglé</p>
+          <p className="schedule-kpi-label">{tr('Total réglé', 'Total paid')}</p>
           <p className="schedule-kpi-value">{formatMoney(plan.totalPaid)}</p>
-          <p className="schedule-kpi-hint">{percent}% amorti à ce jour</p>
+          <p className="schedule-kpi-hint">{percent}% {tr('amorti à ce jour', 'repaid to date')}</p>
         </div>
 
         <div className="schedule-kpi-card accent-amber">
-          <p className="schedule-kpi-label">Solde restant à devoir</p>
+          <p className="schedule-kpi-label">{tr('Solde restant à devoir', 'Remaining balance')}</p>
           <p className="schedule-kpi-value">{formatMoney(balance.toString())}</p>
           <p className="schedule-kpi-hint">
-            {plan.instalments.filter(i => i.status !== 'Paid').length} mensualités restantes
+            {plan.instalments.filter(i => i.status !== 'Paid').length} {tr('mensualités restantes', 'instalments remaining')}
           </p>
         </div>
 
         <div className={`schedule-kpi-card ${isOverdue ? 'accent-red' : 'accent-green'}`}>
-          <p className="schedule-kpi-label">Prochaine échéance</p>
+          <p className="schedule-kpi-label">{tr('Prochaine échéance', 'Next due instalment')}</p>
           <p className="schedule-kpi-value">
-            {nextInstalment ? formatMoney(nextInstalment.amountDue) : 'Soldé'}
+            {nextInstalment ? formatMoney(nextInstalment.amountDue) : tr('Soldé', 'Completed')}
           </p>
           <p className="schedule-kpi-hint">
-            {nextInstalment ? `Date limite : ${formatDate(nextInstalment.due_date)}` : 'Toutes les échéances sont réglées'}
+            {nextInstalment
+              ? `${tr('Date limite :', 'Due date:')} ${formatDate(nextInstalment.due_date)}`
+              : tr('Toutes les échéances sont réglées', 'All instalments have been paid')}
           </p>
         </div>
       </div>
@@ -317,8 +288,8 @@ export function PaymentScheduleDetails({ planId }: { planId: string }) {
       {/* Progress Bar */}
       <section className="schedule-progress-panel">
         <div className="schedule-progress-header">
-          <h3 className="schedule-progress-title">Progression de l'amortissement du moratoire</h3>
-          <span className="schedule-progress-percent">{percent}% réglé</span>
+          <h3 className="schedule-progress-title">{tr('Progression de l\'amortissement du moratoire', 'Moratorium repayment progress')}</h3>
+          <span className="schedule-progress-percent">{percent}% {tr('réglé', 'paid')}</span>
         </div>
         <div className="schedule-progress-track">
           <div
@@ -331,8 +302,8 @@ export function PaymentScheduleDetails({ planId }: { planId: string }) {
           />
         </div>
         <div className="schedule-progress-footer">
-          <span>Payé : <strong>{formatMoney(plan.totalPaid)}</strong></span>
-          <span>Reste à payer : <strong>{formatMoney(balance.toString())}</strong></span>
+          <span>{tr('Payé :', 'Paid:')} <strong>{formatMoney(plan.totalPaid)}</strong></span>
+          <span>{tr('Reste à payer :', 'Remaining:')} <strong>{formatMoney(balance.toString())}</strong></span>
         </div>
       </section>
 
@@ -343,16 +314,16 @@ export function PaymentScheduleDetails({ planId }: { planId: string }) {
             <span className="schedule-callout-icon">{isOverdue ? '⚠️' : '🗓️'}</span>
             <div className="schedule-callout-content">
               <h4>
-                Mensualité N° {nextInstalment.position} : {formatMoney(nextInstalment.amountDue)}
+                {tr('Mensualité N°', 'Instalment #')} {nextInstalment.position} : {formatMoney(nextInstalment.amountDue)}
               </h4>
               <p>
-                Date d'exigibilité légale : <strong>{formatDate(nextInstalment.due_date)}</strong>
-                {isOverdue && ' — Cette mensualité est en retard de paiement.'}
+                {tr('Date d\'exigibilité légale :', 'Legal due date:')} <strong>{formatDate(nextInstalment.due_date)}</strong>
+                {isOverdue && tr(' — Cette mensualité est en retard de paiement.', ' — This instalment is overdue.')}
               </p>
             </div>
           </div>
           <span className={`schedule-callout-badge ${isOverdue ? 'red' : 'green'}`}>
-            {isOverdue ? 'Échéance dépassée' : 'Prochaine exigibilité'}
+            {isOverdue ? tr('Échéance dépassée', 'Overdue') : tr('Prochaine exigibilité', 'Next due')}
           </span>
         </div>
       )}
@@ -360,9 +331,9 @@ export function PaymentScheduleDetails({ planId }: { planId: string }) {
       {/* Table: Instalments */}
       <section className="schedule-panel">
         <div className="schedule-panel-header">
-          <h2>Tableau officiel des échéances</h2>
+          <h2>{tr('Tableau officiel des échéances', 'Official instalment schedule')}</h2>
           <p>
-            Échéances mensuelles convenues avec la CNPS. Réf. décision : {plan.terms_reference || 'N/A'}.
+            {tr('Échéances mensuelles convenues avec la CNPS. Réf. décision :', 'Monthly instalments agreed with CNPS. Decision ref.:')} {plan.terms_reference || 'N/A'}.
           </p>
         </div>
 
@@ -370,12 +341,12 @@ export function PaymentScheduleDetails({ planId }: { planId: string }) {
           <table className="schedule-table">
             <thead>
               <tr>
-                <th className="center-col">N°</th>
-                <th>Date d'exigibilité</th>
-                <th className="num-col">Montant exigible</th>
-                <th className="num-col">Montant réglé</th>
-                <th className="num-col">Reste à payer</th>
-                <th className="center-col">Statut</th>
+                <th className="center-col">{tr('N°', '#')}</th>
+                <th>{tr('Date d\'exigibilité', 'Due date')}</th>
+                <th className="num-col">{tr('Montant exigible', 'Amount due')}</th>
+                <th className="num-col">{tr('Montant réglé', 'Amount paid')}</th>
+                <th className="num-col">{tr('Reste à payer', 'Outstanding')}</th>
+                <th className="center-col">{tr('Statut', 'Status')}</th>
               </tr>
             </thead>
             <tbody>
@@ -390,7 +361,7 @@ export function PaymentScheduleDetails({ planId }: { planId: string }) {
                   <td className="num-col">{formatMoney(i.outstanding)}</td>
                   <td className="center-col">
                     <span className={`schedule-status-chip ${statusBadgeClass(i.status)}`}>
-                      {translateStatus(i.status)}
+                      {statusLabel(i.status)}
                     </span>
                   </td>
                 </tr>
@@ -403,9 +374,12 @@ export function PaymentScheduleDetails({ planId }: { planId: string }) {
       {/* Table: Observed Payments */}
       <section className="schedule-panel">
         <div className="schedule-panel-header">
-          <h2>Règlements constatés & quittances CNPS</h2>
+          <h2>{tr('Règlements constatés & quittances CNPS', 'Recorded payments & CNPS receipts')}</h2>
           <p>
-            Versements vérifiés et imputés sur votre compte cotisant par le Centre de Prévoyance Sociale.
+            {tr(
+              'Versements vérifiés et imputés sur votre compte cotisant par le Centre de Prévoyance Sociale.',
+              'Payments verified and posted to your contributor account by the Social Insurance Centre.',
+            )}
           </p>
         </div>
 
@@ -414,11 +388,11 @@ export function PaymentScheduleDetails({ planId }: { planId: string }) {
             <table className="schedule-table">
               <thead>
                 <tr>
-                  <th>Référence transaction</th>
-                  <th>Date de paiement</th>
-                  <th className="num-col">Montant imputé</th>
-                  <th>Justificatif / Bordereau</th>
-                  <th>Statut</th>
+                  <th>{tr('Référence transaction', 'Transaction reference')}</th>
+                  <th>{tr('Date de paiement', 'Payment date')}</th>
+                  <th className="num-col">{tr('Montant imputé', 'Amount posted')}</th>
+                  <th>{tr('Justificatif / Bordereau', 'Evidence / Slip')}</th>
+                  <th>{tr('Statut', 'Status')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -433,10 +407,10 @@ export function PaymentScheduleDetails({ planId }: { planId: string }) {
                     <td>
                       {p.reversed_at ? (
                         <span className="schedule-status-chip overdue">
-                          Annulé ({p.reversal_reason || 'Correction'})
+                          {tr('Annulé', 'Reversed')} ({p.reversal_reason || tr('Correction', 'Correction')})
                         </span>
                       ) : (
-                        <span className="schedule-status-chip paid">Validé CNPS</span>
+                        <span className="schedule-status-chip paid">{tr('Validé CNPS', 'Verified by CNPS')}</span>
                       )}
                     </td>
                   </tr>
@@ -445,8 +419,11 @@ export function PaymentScheduleDetails({ planId }: { planId: string }) {
             </table>
           </div>
         ) : (
-          <p style={{ color: '#617769', fontSize: 13, margin: '10px 0' }}>
-            Aucun versement d'échéance n'a encore été enregistré pour ce moratoire.
+          <p style={{ color: 'var(--sifor-muted, #617769)', fontSize: 13, margin: '10px 0' }}>
+            {tr(
+              'Aucun versement d\'échéance n\'a encore été enregistré pour ce moratoire.',
+              'No instalment payment has been recorded for this moratorium yet.',
+            )}
           </p>
         )}
       </section>
@@ -455,15 +432,15 @@ export function PaymentScheduleDetails({ planId }: { planId: string }) {
       {plan.notes.length > 0 && (
         <section className="schedule-panel">
           <div className="schedule-panel-header">
-            <h2>Notifications de recouvrement & rappels</h2>
+            <h2>{tr('Notifications de recouvrement & rappels', 'Recovery notices & reminders')}</h2>
           </div>
           <ul style={{ margin: 0, paddingLeft: 20 }}>
             {plan.notes.map(n => (
               <li key={n.id} style={{ marginBottom: 10, fontSize: 13 }}>
                 <strong>{n.actorName}</strong> : {n.note}
                 {n.deadline && (
-                  <span style={{ color: '#b91c1c', fontWeight: 600 }}>
-                    {' '}· Date limite de régularisation : {formatDate(n.deadline)}
+                  <span style={{ color: 'var(--sifor-danger-text, #b91c1c)', fontWeight: 600 }}>
+                    {' '}· {tr('Date limite de régularisation :', 'Regularisation deadline:')} {formatDate(n.deadline)}
                   </span>
                 )}
               </li>
@@ -474,20 +451,30 @@ export function PaymentScheduleDetails({ planId }: { planId: string }) {
 
       {/* Instructions & payment info */}
       <section className="schedule-instructions">
-        <h4>Modalités et consignes de paiement à la CNPS</h4>
+        <h4>{tr('Modalités et consignes de paiement à la CNPS', 'CNPS payment procedures and instructions')}</h4>
         <ul>
           <li>
-            <strong>Référence obligatoire :</strong> Mentionnez impérativement la référence{' '}
-            <code>{plan.reference}</code> sur chaque ordre de virement ou bordereau de versement bancaire.
+            <strong>{tr('Référence obligatoire :', 'Mandatory reference:')}</strong>{' '}
+            {tr('Mentionnez impérativement la référence', 'Always quote reference')}{' '}
+            <code>{plan.reference}</code>{' '}
+            {tr(
+              'sur chaque ordre de virement ou bordereau de versement bancaire.',
+              'on every bank transfer order or deposit slip.',
+            )}
           </li>
           <li>
-            <strong>Transmission du justificatif :</strong> Transmettez copie du reçu ou bordereau de
-            paiement à votre Centre de Prévoyance Sociale gestionnaire dès exécution.
+            <strong>{tr('Transmission du justificatif :', 'Proof submission:')}</strong>{' '}
+            {tr(
+              'Transmettez copie du reçu ou bordereau de paiement à votre Centre de Prévoyance Sociale gestionnaire dès exécution.',
+              'Submit a copy of the receipt or payment slip to your managing Social Insurance Centre immediately upon payment.',
+            )}
           </li>
           <li>
-            <strong>Défaut de paiement :</strong> Tout retard de plus de 3 mensualités consécutives après le
-            délai de grâce entraîne la caducité automatique du moratoire et le transfert du dossier au
-            contentieux pour recouvrement forcé.
+            <strong>{tr('Défaut de paiement :', 'Default clause:')}</strong>{' '}
+            {tr(
+              'Tout retard de plus de 3 mensualités consécutives après le délai de grâce entraîne la caducité automatique du moratoire et le transfert du dossier au contentieux pour recouvrement forcé.',
+              'Any delay exceeding 3 consecutive instalments after the grace period triggers automatic termination of the moratorium and transfer to legal enforcement.',
+            )}
           </li>
         </ul>
       </section>
@@ -496,13 +483,14 @@ export function PaymentScheduleDetails({ planId }: { planId: string }) {
 }
 
 export function PaymentSchedulePrint() {
+  const { tr } = useTranslation();
   const { requestId } = useParams<{ requestId: string }>();
   return (
     <div className="schedule-module">
       {requestId ? (
         <PaymentScheduleDetails planId={requestId} />
       ) : (
-        <p>Veuillez spécifier une référence de moratoire.</p>
+        <p>{tr('Veuillez spécifier une référence de moratoire.', 'Please specify a moratorium reference.')}</p>
       )}
     </div>
   );

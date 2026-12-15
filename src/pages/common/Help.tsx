@@ -15,6 +15,7 @@ import {
 
 import { api } from '../../app/api';
 import { useAuth } from '../../app/AuthContext';
+import { useTranslation } from '../../i18n/I18nContext';
 
 import '../../styles/help.css';
 
@@ -129,8 +130,69 @@ export function Help() {
   );
 }
 
+const defaultHelpDataFr: HelpContent = {
+  guides: [
+    {
+      id: 'moratorium-overview',
+      title: 'Processus de demande de moratoire',
+      summary: 'Découvrez comment soumettre une demande de moratoire et d\'échelonnement de cotisations sociales.',
+      paragraphs: [
+        'La plateforme MoraPay permet aux employeurs disposant d\'arriérés de cotisations sociales de déposer une demande officielle de moratoire et de rééchelonnement auprès de la CNPS.',
+        'Vous pouvez déposer une demande accompagnée des pièces justificatives (relevé de dette, preuve d\'acompte, justificatifs de difficultés financières). Une fois soumise, votre demande est instruite par les agents compétents puis soumise aux autorités habilitées.',
+        'Vous pouvez suivre l\'avancement en temps réel depuis votre espace « Mes demandes ».',
+      ],
+    },
+    {
+      id: 'required-documents',
+      title: 'Pièces justificatives requises',
+      summary: 'Documents essentiels à fournir pour éviter tout retard d\'instruction.',
+      paragraphs: [
+        'Pour accélérer le traitement, joignez : le relevé de dette CNPS récent, la preuve de versement d\'acompte et les justificatifs de difficultés financières. Une lettre de demande signée peut également être jointe.',
+        'Les formats acceptés sont PDF, PNG et JPEG jusqu\'à 5 Mo par document. Vérifiez que tous les justificatifs sont lisibles et complets avant soumission.',
+      ],
+    },
+    {
+      id: 'account-security',
+      title: 'Gestion de votre profil et sécurité',
+      summary: 'Comment gérer vos informations de compte et mettre à jour vos identifiants.',
+      paragraphs: [
+        'Votre profil affiche votre rôle attribué et votre identifiant officiel CNPS. Ces données officielles sont gérées par votre organisation et l\'administrateur système.',
+        'Vous pouvez modifier votre nom d\'affichage et vos préférences d\'interface dans Paramètres. Pour changer votre mot de passe, rendez-vous dans l\'onglet Sécurité de Paramètres.',
+      ],
+    },
+  ],
+  questions: [
+    {
+      id: 'q1',
+      question: 'Combien de temps dure généralement l\'instruction d\'une demande de moratoire ?',
+      answer: 'Le délai dépend du service compétent et de la complétude du dossier. Suivez chaque étape dans votre espace demandes.',
+    },
+    {
+      id: 'q2',
+      question: 'Puis-je modifier ma demande après l\'avoir soumise ?',
+      answer: 'Une fois soumise, la demande est verrouillée pour instruction. Si un complément est nécessaire, l\'agent en charge vous retourne le dossier avec les instructions précises.',
+    },
+    {
+      id: 'q3',
+      question: 'Comment modifier les informations officielles de mon organisation ?',
+      answer: 'Les données officielles telles que le numéro employeur CNPS et la raison sociale sont gérées par l\'administration. Contactez votre administrateur système ou le support.',
+    },
+    {
+      id: 'q4',
+      question: 'Qui contacter si je n\'ai pas accès à certaines pages ?',
+      answer: 'Les droits d\'accès dépendent de votre rôle. Si vos fonctions évoluent, contactez votre administrateur pour mettre à jour vos permissions.',
+    },
+  ],
+  support: {
+    email: null,
+    phone: null,
+    hours: null,
+  },
+};
+
 function HelpWorkspace() {
   const { user } = useAuth();
+  const { tr, language } = useTranslation();
 
   const [content, setContent] =
     useState<HelpContent | null>(null);
@@ -153,12 +215,23 @@ function HelpWorkspace() {
 
     api<HelpContent>('/help')
       .then(result => {
-        if (active) setContent(result);
+        if (!active) return;
+        if (language === 'fr') {
+          const frGuides = new Map(defaultHelpDataFr.guides.map(g => [g.id, g]));
+          const frQuestions = new Map(defaultHelpDataFr.questions.map(q => [q.id, q]));
+          setContent({
+            ...result,
+            guides: result.guides.map(g => frGuides.get(g.id) ?? g),
+            questions: result.questions.map(q => frQuestions.get(q.id) ?? q),
+          });
+        } else {
+          setContent(result);
+        }
       })
       .catch(() => {
         if (!active) return;
         // Fall back to default help data so the page remains fully functional
-        setContent(defaultHelpData);
+        setContent(language === 'fr' ? defaultHelpDataFr : defaultHelpData);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -167,7 +240,7 @@ function HelpWorkspace() {
     return () => {
       active = false;
     };
-  }, [revision]);
+  }, [revision, language]);
 
   const guides =
     content?.guides.filter(guide =>
@@ -203,17 +276,20 @@ function HelpWorkspace() {
   return (
     <div className="help-page">
       <header className="help-heading">
-        <h1>Help &amp; Support</h1>
+        <h1>{tr('Aide et assistance', 'Help & Support')}</h1>
 
         <p>
-          Find guidance and get help with your workspace.
+          {tr(
+            'Consultez les guides pratiques et obtenez de l\'aide pour votre espace de travail.',
+            'Find guidance and get help with your workspace.',
+          )}
         </p>
       </header>
 
       <div
         className="help-search"
         role="search"
-        aria-label="Search help"
+        aria-label={tr('Rechercher dans l\'aide', 'Search help')}
       >
         <Search size={22} aria-hidden="true" />
 
@@ -221,13 +297,13 @@ function HelpWorkspace() {
           className="help-sr-only"
           htmlFor="help-search"
         >
-          Search help topics
+          {tr('Rechercher des rubriques d\'aide', 'Search help topics')}
         </label>
 
         <input
           id="help-search"
           type="search"
-          placeholder="Search help topics"
+          placeholder={tr('Rechercher des rubriques d\'aide', 'Search help topics')}
           value={search}
           disabled={!content || loading}
           onChange={event =>
@@ -239,7 +315,7 @@ function HelpWorkspace() {
           <button
             type="button"
             className="help-icon-button"
-            aria-label="Clear search"
+            aria-label={tr('Effacer la recherche', 'Clear search')}
             onClick={() => updateSearch('')}
           >
             <X size={18} aria-hidden="true" />
@@ -252,7 +328,7 @@ function HelpWorkspace() {
           className="help-card help-state"
           role="status"
         >
-          Loading help information…
+          {tr('Chargement des informations d\'aide…', 'Loading help information…')}
         </section>
       )}
 
@@ -261,7 +337,7 @@ function HelpWorkspace() {
           className="help-card help-state"
           role="alert"
         >
-          <h2>Help information could not be loaded</h2>
+          <h2>{tr('Impossible de charger l\'aide', 'Help information could not be loaded')}</h2>
           <p>{error}</p>
 
           <button
@@ -271,7 +347,7 @@ function HelpWorkspace() {
               setRevision(value => value + 1)
             }
           >
-            Try again
+            {tr('Réessayer', 'Try again')}
           </button>
         </section>
       )}
@@ -283,8 +359,10 @@ function HelpWorkspace() {
               className="help-search-results"
               role="status"
             >
-              {guides.length} guides and{' '}
-              {questions.length} questions found.
+              {tr(
+                `${guides.length} guide(s) et ${questions.length} question(s) trouvé(s).`,
+                `${guides.length} guides and ${questions.length} questions found.`,
+              )}
             </p>
           )}
 
@@ -296,7 +374,7 @@ function HelpWorkspace() {
           {guides.length > 0 && (
             <section
               className="help-guides"
-              aria-label="Quick guides"
+              aria-label={tr('Guides rapides', 'Quick guides')}
             >
               {guides.map((guide, index) => (
                 <button
@@ -360,7 +438,7 @@ function HelpWorkspace() {
                   <button
                     type="button"
                     className="help-icon-button"
-                    aria-label="Close guide"
+                    aria-label={tr('Fermer le guide', 'Close guide')}
                     onClick={() =>
                       setSelectedGuide(null)
                     }
@@ -383,7 +461,7 @@ function HelpWorkspace() {
             aria-labelledby="help-faq-title"
           >
             <h2 id="help-faq-title">
-              Frequently asked questions
+              {tr('Foire aux questions', 'Frequently asked questions')}
             </h2>
 
             {questions.length > 0 ? (
@@ -412,8 +490,8 @@ function HelpWorkspace() {
               <div className="help-empty">
                 <p>
                   {searching
-                    ? 'No questions match your search.'
-                    : 'No frequently asked questions are available yet.'}
+                    ? tr('Aucune question ne correspond à votre recherche.', 'No questions match your search.')
+                    : tr('Aucune question fréquente disponible pour le moment.', 'No frequently asked questions are available yet.')}
                 </p>
 
                 {searching && (
@@ -422,7 +500,7 @@ function HelpWorkspace() {
                     className="help-button"
                     onClick={() => updateSearch('')}
                   >
-                    Clear search
+                    {tr('Effacer la recherche', 'Clear search')}
                   </button>
                 )}
               </div>
@@ -447,6 +525,7 @@ function ContactSupport({
   support,
   canConfigure,
 }: ContactSupportProps) {
+  const { tr } = useTranslation();
   const configured = Boolean(
     support.email ||
       support.phone ||
@@ -459,11 +538,13 @@ function ContactSupport({
       className="help-card help-contact"
       aria-labelledby="help-contact-title"
     >
-      <h2 id="help-contact-title">Contact support</h2>
+      <h2 id="help-contact-title">{tr('Contacter le support', 'Contact support')}</h2>
 
       <p className="help-contact-intro">
-        Use the official support channels for your
-        organisation.
+        {tr(
+          'Utilisez les canaux d\'assistance officiels de votre organisation.',
+          'Use the official support channels for your organisation.',
+        )}
       </p>
 
       {configured ? (
@@ -477,7 +558,7 @@ function ContactSupport({
                 </span>
 
                 <div>
-                  <dt>Support contact</dt>
+                  <dt>{tr('Contact d\'assistance', 'Support contact')}</dt>
                   <dd>{support.contact}</dd>
                 </div>
               </div>
@@ -490,7 +571,7 @@ function ContactSupport({
               </span>
 
               <div>
-                <dt>Email</dt>
+                <dt>{tr('Adresse e-mail', 'Email')}</dt>
                 <dd>
                   <a
                     className="help-contact-link"
@@ -510,7 +591,7 @@ function ContactSupport({
               </span>
 
               <div>
-                <dt>Phone</dt>
+                <dt>{tr('Téléphone', 'Phone')}</dt>
                 <dd>
                   <a
                     className="help-contact-link"
@@ -530,7 +611,7 @@ function ContactSupport({
               </span>
 
               <div>
-                <dt>Support hours</dt>
+                <dt>{tr('Horaires d\'assistance', 'Support hours')}</dt>
                 <dd>{support.hours}</dd>
               </div>
             </div>
@@ -539,9 +620,10 @@ function ContactSupport({
       ) : (
         <div className="help-empty">
           <p>
-            No support channel has been configured yet. Ask
-            your system administrator to record one under
-            System settings.
+            {tr(
+              'Aucun canal d\'assistance n\'est encore configuré. Demandez à votre administrateur système d\'en enregistrer un dans Paramètres système.',
+              'No support channel has been configured yet. Ask your system administrator to record one under System settings.',
+            )}
           </p>
 
           {canConfigure && (
@@ -549,7 +631,7 @@ function ContactSupport({
               className="help-button"
               to="/admin/settings"
             >
-              Open system settings
+              {tr('Ouvrir les paramètres système', 'Open system settings')}
             </Link>
           )}
         </div>
@@ -557,11 +639,11 @@ function ContactSupport({
 
       <div className="help-contact-links">
         <Link className="help-button" to="/">
-          Return to dashboard
+          {tr('Retour au tableau de bord', 'Return to dashboard')}
         </Link>
 
         <Link className="help-button" to="/profile">
-          View your profile
+          {tr('Voir votre profil', 'View your profile')}
         </Link>
       </div>
     </section>

@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { useTranslation } from '../../i18n/I18nContext';
 import { useData } from './common';
 import '../../styles/admin-dashboard.css';
 
@@ -15,41 +16,30 @@ interface PendingAccountsResponse {
   items: PendingAccount[];
 }
 
-function formatDate(value: string | null) {
-  if (!value) return '—';
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return '—';
-
-  return date.toLocaleDateString(undefined, {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
 export function AdminDashboard() {
-  const state = useData<PendingAccountsResponse>(
-    '/admin/activation-requests',
-  );
+  const { tr, formatDate } = useTranslation();
+  const state = useData<PendingAccountsResponse>('/admin/activation-requests');
 
-  const accounts = Array.isArray(state.data?.items)
-    ? state.data.items
-    : null;
+  const accounts = Array.isArray(state.data?.items) ? state.data.items : null;
 
   const error =
     state.error ||
     (!state.loading && accounts === null
-      ? 'Unable to read the pending accounts response.'
+      ? tr(
+          'Impossible de lire la liste des comptes en attente.',
+          'Unable to read the pending accounts response.',
+        )
       : '');
 
   return (
     <div className="admin-dashboard">
       <PageHeader
-        eyebrow="Administrator workspace"
-        title="Dashboard"
-        description="Review accounts awaiting activation."
+        eyebrow={tr('Espace administrateur', 'Administrator workspace')}
+        title={tr('Tableau de bord', 'Dashboard')}
+        description={tr(
+          'Examinez et activez les comptes en attente de validation.',
+          'Review accounts awaiting activation.',
+        )}
       />
 
       <section
@@ -59,14 +49,14 @@ export function AdminDashboard() {
       >
         <header className="admin-dashboard__panel-header">
           <h2 id="pending-accounts-title">
-            Accounts awaiting activation
+            {tr('Comptes en attente d’activation', 'Accounts awaiting activation')}
           </h2>
 
           <Link
             className="page-icon-button"
             to="/admin/users"
-            aria-label="View accounts"
-            title="View accounts"
+            aria-label={tr('Voir les comptes', 'View accounts')}
+            title={tr('Voir les comptes', 'View accounts')}
           >
             <ArrowRight size={18} aria-hidden="true" />
           </Link>
@@ -76,10 +66,10 @@ export function AdminDashboard() {
           <table aria-labelledby="pending-accounts-title">
             <thead>
               <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Role</th>
-                <th scope="col">Requested</th>
-                <th scope="col">Action</th>
+                <th scope="col">{tr('Nom', 'Name')}</th>
+                <th scope="col">{tr('Rôle', 'Role')}</th>
+                <th scope="col">{tr('Demandé le', 'Requested')}</th>
+                <th scope="col">{tr('Action', 'Action')}</th>
               </tr>
             </thead>
 
@@ -87,28 +77,19 @@ export function AdminDashboard() {
               {state.loading ? (
                 <tr>
                   <td colSpan={4}>
-                    <div
-                      className="admin-dashboard__state"
-                      role="status"
-                    >
-                      Loading accounts…
+                    <div className="admin-dashboard__state" role="status">
+                      {tr('Chargement des comptes…', 'Loading accounts…')}
                     </div>
                   </td>
                 </tr>
               ) : error ? (
                 <tr>
                   <td colSpan={4}>
-                    <div
-                      className="admin-dashboard__state"
-                      role="alert"
-                    >
+                    <div className="admin-dashboard__state" role="alert">
                       <p>{error}</p>
 
-                      <button
-                        type="button"
-                        onClick={state.reload}
-                      >
-                        Retry
+                      <button type="button" onClick={state.reload}>
+                        {tr('Réessayer', 'Retry')}
                       </button>
                     </div>
                   </td>
@@ -117,10 +98,7 @@ export function AdminDashboard() {
                 <tr>
                   <td colSpan={4}>
                     <div className="admin-dashboard__state">
-                      <span
-                        className="admin-dashboard__empty-icon"
-                        aria-hidden="true"
-                      >
+                      <span className="admin-dashboard__empty-icon" aria-hidden="true">
                         <svg
                           width="42"
                           height="42"
@@ -136,7 +114,7 @@ export function AdminDashboard() {
                         </svg>
                       </span>
 
-                      <p>No accounts awaiting activation.</p>
+                      <p>{tr('Aucun compte en attente d’activation.', 'No accounts awaiting activation.')}</p>
                     </div>
                   </td>
                 </tr>
@@ -148,7 +126,7 @@ export function AdminDashboard() {
                     <td>{formatDate(account.requestedAt)}</td>
                     <td>
                       <Link to="/admin/users">
-                        Manage accounts
+                        {tr('Gérer les comptes', 'Manage accounts')}
                       </Link>
                     </td>
                   </tr>

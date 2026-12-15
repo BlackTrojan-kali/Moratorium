@@ -47,32 +47,13 @@ const administratorTabs: { id: Tab; labelKey: MessageKey }[] = [
   { id: 'users', labelKey: 'settings.tab.users' },
 ];
 
-const themes: {
-  value: ThemeMode;
-  label: string;
-  description: string;
-}[] = [
-  {
-    value: 'light',
-    label: 'Light',
-    description: 'A bright appearance.',
-  },
-  {
-    value: 'dark',
-    label: 'Dark',
-    description: 'A darker appearance.',
-  },
-  {
-    value: 'system',
-    label: 'System default',
-    description: 'Follow your device settings.',
-  },
-];
-
 function messageFor(error: unknown) {
+  const isEn = typeof document !== 'undefined' && document.documentElement.lang === 'en';
   return error instanceof Error
     ? error.message
-    : 'Unable to complete this action.';
+    : isEn
+      ? 'Unable to complete this action.'
+      : 'Impossible d\'effectuer cette action.';
 }
 
 export interface SettingItem {
@@ -96,31 +77,33 @@ export function Settings({
   loading = false,
   error = null,
 }: SettingsProps) {
+  const { tr } = useTranslation();
+
   // Preserve the separate administrator system page.
   if (scope === 'system') {
     return (
       <div className="page">
         <header className="page-heading">
-          <p className="page-heading-eyebrow">Administration</p>
-          <h1>System settings</h1>
-          <p>Review system configuration.</p>
+          <p className="page-heading-eyebrow">{tr('Administration', 'Administration')}</p>
+          <h1>{tr('Paramètres système', 'System settings')}</h1>
+          <p>{tr('Consulter la configuration système.', 'Review system configuration.')}</p>
         </header>
 
         <section className="page-card">
           {loading ? (
-            <p role="status">Loading system settings…</p>
+            <p role="status">{tr('Chargement des paramètres système…', 'Loading system settings…')}</p>
           ) : error ? (
             <p role="alert">{error}</p>
           ) : !items ? (
-            <p>System settings are unavailable.</p>
+            <p>{tr('Les paramètres système sont indisponibles.', 'System settings are unavailable.')}</p>
           ) : items.length === 0 ? (
-            <p>No system settings available.</p>
+            <p>{tr('Aucun paramètre système disponible.', 'No system settings available.')}</p>
           ) : (
             <dl className="settings-details">
               {items.map(item => (
                 <div key={item.id}>
                   <dt>{item.label}</dt>
-                  <dd>{item.value ?? 'Unavailable'}</dd>
+                  <dd>{item.value ?? tr('Indisponible', 'Unavailable')}</dd>
                 </div>
               ))}
             </dl>
@@ -215,7 +198,7 @@ function SettingsNav({
   busy: boolean;
   onSelect: (tab: Tab) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, tr } = useTranslation();
 
   return (
     <aside className="page-card settings-navigation">
@@ -225,7 +208,7 @@ function SettingsNav({
         <span>{t(roleLabelKeys[user.role])}</span>
       </div>
 
-      <nav aria-label="Settings categories">
+      <nav aria-label={tr('Catégories des paramètres', 'Settings categories')}>
         {tabs.map(item => (
           <button
             key={item.id}
@@ -255,8 +238,30 @@ function SettingsEditor({
   onTab: (tab: Tab) => void;
 }) {
   const { user } = useAuth();
-  const { t, setLanguage } = useTranslation();
-  const { save, reload, saving } = usePreferences();
+  const { t, tr, setLanguage } = useTranslation();
+  const { save, reload, saving, setTheme } = usePreferences();
+
+  const themeOptions: {
+    value: ThemeMode;
+    label: string;
+    description: string;
+  }[] = [
+    {
+      value: 'light',
+      label: tr('Clair', 'Light'),
+      description: tr('Une apparence lumineuse.', 'A bright appearance.'),
+    },
+    {
+      value: 'dark',
+      label: tr('Sombre', 'Dark'),
+      description: tr('Une apparence plus sombre.', 'A darker appearance.'),
+    },
+    {
+      value: 'system',
+      label: tr('Système', 'System default'),
+      description: tr('Suivre les réglages de votre appareil.', 'Follow your device settings.'),
+    },
+  ];
 
   const [notifications, setNotifications] =
     useState(data.notifications);
@@ -313,7 +318,7 @@ function SettingsEditor({
 
       if (
         lock.current ||
-        !window.confirm('Discard your unsaved changes?')
+        !window.confirm(tr('Abandonner vos modifications non enregistrées ?', 'Discard your unsaved changes?'))
       ) {
         event.preventDefault();
         event.stopPropagation();
@@ -344,7 +349,7 @@ function SettingsEditor({
 
     if (
       dirty &&
-      !window.confirm('Discard changes and open another category?')
+      !window.confirm(tr('Abandonner les modifications et ouvrir une autre catégorie ?', 'Discard changes and open another category?'))
     ) return;
 
     reset();
@@ -357,7 +362,7 @@ function SettingsEditor({
     setError('');
 
     if (tab === 'security' && password !== confirmation) {
-      setError('The new passwords do not match.');
+      setError(tr('Les nouveaux mots de passe ne correspondent pas.', 'The new passwords do not match.'));
       return;
     }
 
@@ -486,7 +491,10 @@ function SettingsEditor({
             {mustReload && (
               <>
                 <span>
-                  Reload saved settings before making another change.
+                  {tr(
+                    'Rechargez les paramètres enregistrés avant d\'effectuer une nouvelle modification.',
+                    'Reload saved settings before making another change.',
+                  )}
                 </span>
 
                 <button
@@ -495,11 +503,11 @@ function SettingsEditor({
                   onClick={() => {
                     if (
                       !dirty ||
-                      window.confirm('Reload and discard unsaved changes?')
+                      window.confirm(tr('Recharger et abandonner les modifications non enregistrées ?', 'Reload and discard unsaved changes?'))
                     ) reload();
                   }}
                 >
-                  Reload settings
+                  {tr('Recharger les paramètres', 'Reload settings')}
                 </button>
               </>
             )}
@@ -510,10 +518,10 @@ function SettingsEditor({
           {tab === 'security' && (
             data.security.canChangePassword ? (
               <div className="settings-passwords">
-                <h3>Change password</h3>
+                <h3>{tr('Modifier le mot de passe', 'Change password')}</h3>
 
                 <label>
-                  Current password
+                  {tr('Mot de passe actuel', 'Current password')}
                   <input
                     type={showPasswords ? 'text' : 'password'}
                     autoComplete="current-password"
@@ -526,7 +534,7 @@ function SettingsEditor({
                 </label>
 
                 <label>
-                  New password
+                  {tr('Nouveau mot de passe', 'New password')}
                   <input
                     type={showPasswords ? 'text' : 'password'}
                     autoComplete="new-password"
@@ -539,7 +547,7 @@ function SettingsEditor({
                 </label>
 
                 <label>
-                  Confirm new password
+                  {tr('Confirmer le nouveau mot de passe', 'Confirm new password')}
                   <input
                     type={showPasswords ? 'text' : 'password'}
                     autoComplete="new-password"
@@ -559,22 +567,26 @@ function SettingsEditor({
                       setShowPasswords(event.target.checked)
                     }
                   />
-                  Show passwords
+                  {tr('Afficher les mots de passe', 'Show passwords')}
                 </label>
 
                 <ul className="settings-note">
                   {data.security.requirements.map((rule, index) => (
-                    <li key={index}>{rule}</li>
+                    <li key={index}>
+                      {rule === 'Use between 12 and 128 characters.'
+                        ? tr('Utilisez entre 12 et 128 caractères.', 'Use between 12 and 128 characters.')
+                        : rule}
+                    </li>
                   ))}
                 </ul>
 
                 <p className="settings-note">
-                  After changing your password, sign in again.
+                  {tr('Après avoir changé votre mot de passe, reconnectez-vous.', 'After changing your password, sign in again.')}
                 </p>
               </div>
             ) : (
               <p className="settings-note">
-                Password changes are managed by your organisation.
+                {tr('Les changements de mot de passe sont gérés par votre organisation.', 'Password changes are managed by your organisation.')}
               </p>
             )
           )}
@@ -582,13 +594,26 @@ function SettingsEditor({
           {tab === 'notifications' && (
             <>
               {notifications.length === 0 ? (
-                <p>No notification preferences are available.</p>
+                <p>{tr('Aucune préférence de notification disponible.', 'No notification preferences are available.')}</p>
               ) : (
                 notifications.map(item => (
                   <section className="settings-notification" key={item.id}>
                     <div>
-                      <h3>{item.label}</h3>
-                      {item.description && <p>{item.description}</p>}
+                      <h3>
+                        {item.id === 'workflow'
+                          ? tr('Notifications de circuit et de paiement', 'Workflow and payment notices')
+                          : item.label}
+                      </h3>
+                      {item.description && (
+                        <p>
+                          {item.id === 'workflow'
+                            ? tr(
+                                'Les notifications obligatoires sont délivrées dans MoraPay. L\'envoi d\'e-mails externes n\'est pas configuré.',
+                                'Required notices are delivered inside MoraPay. Email delivery is not configured.',
+                              )
+                            : item.description}
+                        </p>
+                      )}
                     </div>
 
                     <div className="settings-channels">
@@ -621,8 +646,12 @@ function SettingsEditor({
                             }}
                           />
 
-                          {channel.label}
-                          {channel.required && <small>Required</small>}
+                          {channel.id === 'in-app'
+                            ? tr('Dans l\'application', 'In app')
+                            : channel.id === 'email'
+                              ? tr('E-mail', 'Email')
+                              : channel.label}
+                          {channel.required && <small>{tr('Obligatoire', 'Required')}</small>}
                         </label>
                       ))}
                     </div>
@@ -631,7 +660,7 @@ function SettingsEditor({
               )}
 
               <p className="settings-note">
-                Required service notices cannot be switched off.
+                {tr('Les notifications de service obligatoires ne peuvent pas être désactivées.', 'Required service notices cannot be switched off.')}
               </p>
             </>
           )}
@@ -669,11 +698,11 @@ function SettingsEditor({
               </div>
 
               <section className="settings-appearance">
-                <h3>Appearance</h3>
-                <p>Choose how MoraPay looks.</p>
+                <h3>{tr('Apparence', 'Appearance')}</h3>
+                <p>{tr('Choisissez l\'apparence de MoraPay.', 'Choose how MoraPay looks.')}</p>
 
                 <div className="settings-theme-grid">
-                  {themes.map(theme => (
+                  {themeOptions.map(theme => (
                     <label
                       className={`settings-theme ${
                         preferences.theme === theme.value ? 'is-selected' : ''
@@ -686,12 +715,14 @@ function SettingsEditor({
                           name="appearance"
                           value={theme.value}
                           checked={preferences.theme === theme.value}
-                          onChange={() =>
+                          onChange={() => {
                             setPreferences(current => ({
                               ...current,
                               theme: theme.value,
-                            }))
-                          }
+                            }));
+                            // Apply immediately like language, while still syncing with account settings.
+                            void setTheme(theme.value);
+                          }}
                         />
                         {theme.label}
                       </span>
@@ -713,8 +744,8 @@ function SettingsEditor({
 
               <div className="settings-row">
                 <div>
-                  <label htmlFor="settings-date">Date display</label>
-                  <p>Choose your preferred date format.</p>
+                  <label htmlFor="settings-date">{tr('Affichage des dates', 'Date display')}</label>
+                  <p>{tr('Choisissez votre format de date préféré.', 'Choose your preferred date format.')}</p>
                 </div>
 
                 <select
@@ -728,11 +759,15 @@ function SettingsEditor({
                     }))
                   }
                 >
-                  <option value="" disabled>Select format</option>
+                  <option value="" disabled>{tr('Choisir un format', 'Select format')}</option>
 
                   {data.options.dateFormats.map(item => (
                     <option key={item.value} value={item.value}>
-                      {item.label}
+                      {item.value === 'dd/MM/yyyy'
+                        ? tr('Jour / mois / année (JJ/MM/AAAA)', 'Day / month / year (DD/MM/YYYY)')
+                        : item.value === 'yyyy-MM-dd'
+                          ? tr('Année-mois-jour (AAAA-MM-JJ)', 'Year-month-day (YYYY-MM-DD)')
+                          : item.label}
                     </option>
                   ))}
                 </select>
@@ -744,10 +779,10 @@ function SettingsEditor({
         <footer className="settings-footer">
           <span role="status">
             {busy || saving
-              ? 'Saving…'
+              ? tr('Enregistrement…', 'Saving…')
               : dirty
-                ? 'Unsaved changes'
-                : 'No unsaved changes'}
+                ? tr('Modifications non enregistrées', 'Unsaved changes')
+                : tr('Aucune modification en attente', 'No unsaved changes')}
           </span>
 
           <div>
@@ -757,7 +792,7 @@ function SettingsEditor({
               disabled={busy || saving}
               onClick={reset}
             >
-              Cancel
+              {tr('Annuler', 'Cancel')}
             </button>
 
             <button
@@ -769,7 +804,9 @@ function SettingsEditor({
                 (tab === 'security' && !data.security.canChangePassword)
               }
             >
-              {tab === 'security' ? 'Update password' : 'Save changes'}
+              {tab === 'security'
+                ? tr('Mettre à jour le mot de passe', 'Update password')
+                : tr('Enregistrer les modifications', 'Save changes')}
             </button>
           </div>
         </footer>
